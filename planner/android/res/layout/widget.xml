@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="14dp" android:background="@drawable/widget_bg" android:layoutDirection="rtl">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+    <TextView android:id="@+id/w_date" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+        android:textColor="#ffffff" android:textSize="15sp" android:textStyle="bold" android:text="خطتي" android:gravity="right" android:singleLine="true"/>
+    <TextView android:id="@+id/w_habits" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textColor="#ffffff" android:textSize="14sp" android:textStyle="bold" android:text=""/>
+  </LinearLayout>
+  <ProgressBar android:id="@+id/w_bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent"
+      android:layout_height="6dp" android:layout_marginTop="6dp" android:max="100" android:progress="0"/>
+  <TextView android:id="@+id/w_month" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+      android:textColor="#d5f3ef" android:textSize="12sp" android:gravity="right" android:singleLine="true" android:text=""/>
+  <TextView android:id="@+id/w_top" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+      android:textColor="#ffffff" android:textSize="13sp" android:gravity="right" android:maxLines="3" android:text="افتح التطبيق لبدء يومك"/>
+  <TextView android:id="@+id/w_tip" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+      android:textColor="#c7ece6" android:textSize="11sp" android:gravity="right" android:maxLines="2" android:text=""/>
+</LinearLayout>
