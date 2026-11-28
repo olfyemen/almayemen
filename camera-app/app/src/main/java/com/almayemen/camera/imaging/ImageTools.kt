@@ -88,7 +88,7 @@ object ImageTools {
         val out = Bitmap.createBitmap(base.width, base.height, Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
         val p = Paint(Paint.FILTER_BITMAP_FLAG)
-        if (!Filters.isIdentity(matrix)) p.colorFilter = ColorMatrixColorFilter(matrix)
+        if (!Filters.isIdentity(matrix)) p.colorFilter = ColorMatrixColorFilter(matrix!!)
         c.drawBitmap(base, 0f, 0f, p)
         val w = base.width.toFloat()
         val h = base.height.toFloat()
