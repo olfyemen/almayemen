@@ -79,6 +79,8 @@ data class AppSettings(
     val geoTag: Boolean = false,
     val mirrorFront: Boolean = true,
     val aiAutoEnhance: Boolean = false,
+    /** صور أقل من 1 ميجا بجودة عالية */
+    val under1Mb: Boolean = false,
     // الفيديو
     val videoRes: VideoRes = VideoRes.FHD,
     val videoAudio: Boolean = true,
@@ -101,7 +103,8 @@ data class AppSettings(
     val dedication: String = DEFAULT_DEDICATION,
     val ocrLang: String = "ara+eng",
 ) {
-    fun photoOutput() = ImageOutput(photoFormat, photoQuality, photoMaxDim, photoTargetKb, true)
+    fun photoOutput() = if (under1Mb) ImageOutput(ImgFormat.HEIC, 92, 4000, 960, true)
+    else ImageOutput(photoFormat, photoQuality, photoMaxDim, photoTargetKb, true)
 
     fun toJson(): String = JSONObject().apply {
         put("stampEnabled", stampEnabled); put("stampFormat", stampFormat.name)
@@ -112,7 +115,7 @@ data class AppSettings(
         put("cameraTexts", JSONArray().apply { cameraTexts.forEach { put(it.toJson()) } })
         put("photoFormat", photoFormat.name); put("photoQuality", photoQuality)
         put("photoMaxDim", photoMaxDim); put("photoTargetKb", photoTargetKb)
-        put("geoTag", geoTag); put("mirrorFront", mirrorFront); put("aiAutoEnhance", aiAutoEnhance)
+        put("geoTag", geoTag); put("mirrorFront", mirrorFront); put("aiAutoEnhance", aiAutoEnhance); put("under1Mb", under1Mb)
         put("videoRes", videoRes.name); put("videoAudio", videoAudio)
         put("videoStabilize", videoStabilize); put("videoHdr", videoHdr)
         put("videoCompressAfter", videoCompressAfter); put("videoPreset", videoPreset.name)
@@ -154,6 +157,7 @@ data class AppSettings(
                     geoTag = o.optBoolean("geoTag", d.geoTag),
                     mirrorFront = o.optBoolean("mirrorFront", d.mirrorFront),
                     aiAutoEnhance = o.optBoolean("aiAutoEnhance", d.aiAutoEnhance),
+                    under1Mb = o.optBoolean("under1Mb", d.under1Mb),
                     videoRes = o.enum("videoRes", d.videoRes),
                     videoAudio = o.optBoolean("videoAudio", d.videoAudio),
                     videoStabilize = o.optBoolean("videoStabilize", d.videoStabilize),

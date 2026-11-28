@@ -344,6 +344,7 @@ fun CameraScreen(
                             }
                         }
                         Tool.VIEW -> Column {
+                            SwitchLine("📦 صور أقل من 1 ميجا بجودة ممتازة", settings.under1Mb) { SettingsRepo.update { it.copy(under1Mb = !it.under1Mb) } }
                             SwitchLine("خطوط الشبكة", settings.grid) { SettingsRepo.update { it.copy(grid = !it.grid) } }
                             SwitchLine("ميزان الاستواء", settings.level) { SettingsRepo.update { it.copy(level = !it.level) } }
                             SwitchLine("نسبة 16:9", settings.wideAspect) {
@@ -755,7 +756,7 @@ private fun ToolsGrid(
         T("📅", "ختم التاريخ", s.stampEnabled) { open(Tool.STAMP) },
         T("🧠", "ذكاء", vm.smileShutter || vm.aiScene || s.aiAutoEnhance) { open(Tool.AI) },
         T("✨", "HDR وليلي", vm.extension != ExtensionMode.NONE) { open(Tool.EXT) },
-        T("📐", "العرض", s.grid || s.wideAspect) { open(Tool.VIEW) },
+        T("📐", "العرض والحجم", s.grid || s.wideAspect || s.under1Mb) { open(Tool.VIEW) },
     )
     val more = buildList {
         add(T("📄", "مستندات ونصوص", false, onDocs))
@@ -793,6 +794,7 @@ private fun ActiveBadges(vm: CameraViewModel, s: com.almayemen.camera.data.AppSe
     val items = buildList {
         if (vm.filterId != "none") add("🎨 " + Filters.byId(vm.filterId).name to Tool.FILTERS)
         if (s.stampEnabled) add("📅 ختم" to Tool.STAMP)
+        if (s.under1Mb) add("📦 أقل من 1MB" to Tool.VIEW)
         if (s.cameraTexts.isNotEmpty()) add("🔤 ${s.cameraTexts.size}" to Tool.TEXTS)
         if (vm.smileShutter) add("😊" to Tool.AI)
         if (vm.extension != ExtensionMode.NONE) add("✨ " + (vm.availableExt.firstOrNull { it.mode == vm.extension }?.label ?: "") to Tool.EXT)

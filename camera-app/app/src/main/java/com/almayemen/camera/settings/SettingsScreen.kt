@@ -92,6 +92,7 @@ fun SettingsScreen(onBack: (rebind: Boolean) -> Unit, onAbout: () -> Unit, reque
             ColorPicker(s.stampColor) { c -> SettingsRepo.update { it.copy(stampColor = c) } }
 
             SectionTitle("📷 الصور")
+            SwitchRow("📦 صور أقل من 1 ميجا بجودة ممتازة", s.under1Mb, "HEIC بأعلى جودة ممكنة ضمن الحجم (يتجاهل الإعدادات أدناه)") { v -> SettingsRepo.update { it.copy(under1Mb = v) } }
             Text("صيغة الحفظ", color = Color.LightGray, modifier = Modifier.padding(horizontal = 16.dp))
             ChipRow { ImgFormat.values().forEach { f -> Chip(f.label, s.photoFormat == f) { SettingsRepo.update { it.copy(photoFormat = f) } } } }
             LabeledSlider("الجودة", s.photoQuality.toFloat(), 40f..100f, "${s.photoQuality}") { v -> SettingsRepo.update { it.copy(photoQuality = v.roundToInt()) } }

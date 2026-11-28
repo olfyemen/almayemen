@@ -96,8 +96,9 @@ object MediaSaver {
             var best: ByteArray? = null
             var cur = b
             var attempt = 0
-            while (best == null && attempt < 6) {
-                var lo = 8
+            while (best == null && attempt < 8) {
+                // نحافظ على جودة عالية أولاً ونصغّر الأبعاد قليلاً قبل خفض الجودة
+                var lo = if (attempt < 6) 62 else 10
                 var hi = out.quality.coerceAtLeast(10)
                 var iter = 0
                 while (lo <= hi && iter < 7) {
@@ -107,8 +108,8 @@ object MediaSaver {
                     iter++
                 }
                 if (best == null) {
-                    cur = Bitmap.createScaledBitmap(cur, (cur.width * 0.8f).roundToInt().coerceAtLeast(16),
-                        (cur.height * 0.8f).roundToInt().coerceAtLeast(16), true)
+                    cur = Bitmap.createScaledBitmap(cur, (cur.width * 0.87f).roundToInt().coerceAtLeast(16),
+                        (cur.height * 0.87f).roundToInt().coerceAtLeast(16), true)
                 }
                 attempt++
             }
