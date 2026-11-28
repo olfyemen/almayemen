@@ -73,6 +73,7 @@ fun AppNav(act: MainActivity) {
         composable(Tool.DATA.id) { com.alma.toolbox.data.DataScreen(back) }
         composable(Tool.QIBLA.id) { com.alma.toolbox.qibla.QiblaScreen(back) }
         composable(Tool.APPLOCK.id) { com.alma.toolbox.applock.AppLockScreen(back) }
+        composable(Tool.SCANNER.id) { com.alma.toolbox.scanner.ScannerScreen(back) }
         composable(Tool.SOLAR.id) { com.alma.toolbox.solar.SolarScreen(back) }
         composable(Tool.SCREEN.id) { com.alma.toolbox.screentime.ScreenTimeScreen(back) }
         composable("permissions") { com.alma.toolbox.about.PermissionsScreen(back) }
@@ -224,7 +225,7 @@ fun HomeScreen(nav: NavHostController) {
     }
 }
 
-object BuildConfigVersion { const val NAME = "1.14" }
+object BuildConfigVersion { const val NAME = "1.15" }
 
 @Composable
 fun CreditsCard() {

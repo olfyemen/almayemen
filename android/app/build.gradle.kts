@@ -13,8 +13,8 @@ android {
         applicationId = "com.alma.toolbox"
         minSdk = 26
         targetSdk = 35
-        versionCode = 18
-        versionName = "1.14"
+        versionCode = 19
+        versionName = "1.15"
     }
 
     signingConfigs {
@@ -62,5 +62,6 @@ dependencies {
     implementation("com.google.zxing:core:3.5.3")
     implementation("org.nanohttpd:nanohttpd:2.3.1")
     implementation("androidx.documentfile:documentfile:1.0.1")
+    implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1")
     testImplementation("junit:junit:4.13.2")
 }

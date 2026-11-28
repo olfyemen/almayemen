@@ -49,8 +49,8 @@ private fun perms(ctx: Context): List<Perm> {
         Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + it.packageName)) }
     l += listOf(
         Perm("🔕", "التحكم في عدم الإزعاج", "الصامت المجدول", nm.isNotificationPolicyAccessGranted) { Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS) },
-        Perm("📊", "بيانات الاستخدام", "عداد النت، وقت الشاشة", DataGuard.hasUsageAccess(ctx)) { Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS) },
-        Perm("🪟", "الظهور فوق التطبيقات", "عداد وقت الشاشة والقفل", Settings.canDrawOverlays(ctx)) {
+        Perm("📊", "بيانات الاستخدام", "عداد النت، وقت الاستخدام", DataGuard.hasUsageAccess(ctx)) { Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS) },
+        Perm("🪟", "الظهور فوق التطبيقات", "عداد وقت الاستخدام والقفل", Settings.canDrawOverlays(ctx)) {
             Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + it.packageName)) },
         Perm("🛡️", "VPN المحلي", "حجب التطبيقات وإيقاف الواتساب في عداد النت", VpnService.prepare(ctx) == null) { appDetails(it) },
         Perm("🔋", "تجاهل توفير البطارية", "حتى لا يوقف النظام المنبهات والأذان", ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)) {

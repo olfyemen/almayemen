@@ -43,11 +43,17 @@ class ScreenTimeService : Service() {
     private var bubbleView: View? = null
     private var lockView: View? = null
     private var lockKind = ""
+    // screen-on time counted by the service itself (for the adhkar-only box)
+    private var active = 0L
+    private var lastTick = 0L
+    private var lastDhikrAt = 0L
+    private var lastBoxAt = 0L
 
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             screenOn = i.action != Intent.ACTION_SCREEN_OFF
             h.removeCallbacks(tick)
+            lastTick = 0
             if (screenOn) { baseAt = 0; h.post(tick) } else { hideBubble(); hideLock(); com.alma.toolbox.applock.AppLock.lockAll() }
         }
     }
@@ -57,7 +63,7 @@ class ScreenTimeService : Service() {
     override fun onCreate() {
         super.onCreate()
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
-        ServiceCompat.startForeground(this, 7301, note("⏳ وقت الشاشة يعمل"), type)
+        ServiceCompat.startForeground(this, 7301, note("⏳ وقت الاستخدام يعمل"), type)
         registerReceiver(screen, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_USER_PRESENT) })
         screenOn = getSystemService(PowerManager::class.java).isInteractive
     }
@@ -86,17 +92,27 @@ class ScreenTimeService : Service() {
             val focus = ScreenTime.focusNow(this@ScreenTimeService)
             val ctx = this@ScreenTimeService
             val appLock = com.alma.toolbox.applock.AppLock.enabled(ctx)
-            if (!on && !focus && !appLock) { stopSelf(); return }
+            val dhikrOnly = ScreenTime.dhikrOnly(ctx)
+            if (!on && !focus && !appLock && !dhikrOnly) { stopSelf(); return }
             var fast = false
-            if (!on && appLock) Notify.nm(ctx).notify(7301, note("🔒 قفل التطبيقات يعمل"))
+            val nowT = System.currentTimeMillis()
+            if (lastTick > 0) active += minOf(nowT - lastTick, 120_000L)
+            lastTick = nowT
+            if (!on) Notify.nm(ctx).notify(7301, note(if (appLock) "🔒 قفل التطبيقات يعمل" else "📿 تذكير الأذكار يعمل"))
+            if (dhikrOnly && !focus && active - lastDhikrAt >= ScreenTime.dhikrEvery(ctx) * 60_000L) {
+                lastDhikrAt = active
+                if (nowT - lastBoxAt > 90_000L) showBubble(ScreenTime.bubbleMessage(null, ScreenTime.bubbleText(ctx), ScreenTime.nextDhikr(ctx)))
+            }
             if (on) {
                 val u = used(); val goal = ScreenTime.goalMs(ctx)
                 val left = goal - u
                 if (lastBubble < 0) lastBubble = u - (u % (if (left <= 3600_000L) 600_000L else 900_000L))
-                Notify.nm(ctx).notify(7301, note(if (left > 0) "⏳ المتبقي اليوم ${ScreenTime.clock(left)} من ${ScreenTime.fmt(goal)}" else "⛔ انتهى وقت الشاشة لليوم"))
+                Notify.nm(ctx).notify(7301, note(if (left > 0) "⏳ المتبقي اليوم ${ScreenTime.clock(left)} من ${ScreenTime.fmt(goal)}" else "⛔ انتهى وقت الاستخدام لليوم"))
                 if (left > 0) warned = false
                 if (!focus && ScreenTime.bubble(ctx) && left > 0 && ScreenTime.bubbleDue(u, lastBubble, goal)) {
-                    lastBubble = u; showBubble("⏳ ${ScreenTime.clock(left)}")
+                    lastBubble = u
+                    showBubble(ScreenTime.bubbleMessage("⏳ ${ScreenTime.clock(left)}", ScreenTime.bubbleText(ctx),
+                        if (ScreenTime.dhikr(ctx)) ScreenTime.nextDhikr(ctx) else null))
                 }
                 if (left <= 0 && !warned) { warned = true; showBubble("⛔ انتهى وقتك اليوم") }
                 if (left <= 0 && ScreenTime.lock(ctx)) fast = true
@@ -147,15 +163,18 @@ class ScreenTimeService : Service() {
     private fun showBubble(text: String) {
         if (!ScreenTime.hasOverlay(this)) return
         hideBubble()
+        lastBoxAt = System.currentTimeMillis()
+        val multi = text.contains('\n')
         val tv = TextView(this).apply {
-            this.text = text; setTextColor(Color.WHITE); textSize = 20f; setTypeface(typeface, android.graphics.Typeface.BOLD)
+            this.text = text; setTextColor(Color.WHITE); textSize = if (multi) 18f else 20f; setTypeface(typeface, android.graphics.Typeface.BOLD)
+            gravity = Gravity.CENTER; setLineSpacing(dp(4).toFloat(), 1f); maxWidth = (resources.displayMetrics.widthPixels * 0.86).toInt()
             setPadding(dp(22), dp(10), dp(22), dp(10)); alpha = 0f
             background = GradientDrawable().apply { cornerRadius = dp(28).toFloat(); setColor(0xE62A2160.toInt()) }
             elevation = dp(6).toFloat()
         }
         runCatching { wm.addView(tv, params(false)); bubbleView = tv }.onFailure { return }
         tv.animate().alpha(1f).setDuration(350).start()
-        h.postDelayed({ if (bubbleView === tv) tv.animate().alpha(0f).setDuration(400).withEndAction { hideBubble() }.start() }, 5000)
+        h.postDelayed({ if (bubbleView === tv) tv.animate().alpha(0f).setDuration(400).withEndAction { hideBubble() }.start() }, if (multi) 6500L else 5000L)
     }
 
     private fun hideBubble() { bubbleView?.let { runCatching { wm.removeView(it) } }; bubbleView = null }
@@ -189,7 +208,7 @@ class ScreenTimeService : Service() {
             box.addView(button("إيقاف جلسة التركيز", false) { com.alma.toolbox.pomodoro.PomoEngine.reset(ctx); hideLock() })
         } else {
             box.addView(label("⛔", 54f))
-            box.addView(label("انتهى وقت الشاشة لليوم", 24f, true))
+            box.addView(label("انتهى وقت الاستخدام لليوم", 24f, true))
             box.addView(label("استخدمت ${ScreenTime.fmt(used())}. اختر مدة إضافية لتكمل، أو ارجع للشاشة الرئيسية.", 15f))
             listOf(15 to "+15 دقيقة", 30 to "+30 دقيقة", 60 to "+ساعة").forEach { (m, t) ->
                 box.addView(button(t, m == 15) { ScreenTime.addExtra(ctx, m); warned = false; hideLock(); baseAt = 0 })

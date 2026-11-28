@@ -55,12 +55,12 @@ fun ScreenTimeScreen(onBack: () -> Unit) {
     val names = remember { HashMap<String, String>() }
     fun label(p: String) = names.getOrPut(p) { runCatching { ctx.packageManager.getApplicationLabel(ctx.packageManager.getApplicationInfo(p, 0)).toString() }.getOrDefault(p) }
 
-    ToolScaffold("⏳ وقت الشاشة", onBack) { pad ->
+    ToolScaffold("⏳ وقت الاستخدام", onBack) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (!access) item {
-                Banner("لحساب وقت الشاشة امنح «الوصول إلى بيانات الاستخدام».", "فتح الإعدادات") { ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+                Banner("لحساب وقت الاستخدام امنح «الوصول إلى بيانات الاستخدام».", "فتح الإعدادات") { ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
             }
-            if (on && !overlay) item {
+            if ((on || ScreenTime.dhikrOnly(ctx)) && !overlay) item {
                 Banner("للعداد الصغير وشاشة القفل امنح «الظهور فوق التطبيقات».", "منح") {
                     ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + ctx.packageName)))
                 }
@@ -97,6 +97,22 @@ fun ScreenTimeScreen(onBack: () -> Unit) {
                     SwitchRow("العداد الصغير على الشاشة", ScreenTime.bubble(ctx), "يظهر 5 ثوانٍ كل 15 دقيقة، وكل 10 في آخر ساعة") { ScreenTime.setBubble(ctx, it); version++ }
                     SwitchRow("القفل عند انتهاء الوقت", ScreenTime.lock(ctx), "يغطي التطبيقات حتى تختار مدة إضافية") { ScreenTime.setLock(ctx, it); version++ }
                     TextButton(onClick = { pick = "exempt" }) { Text("التطبيقات المستثناة من القفل (${ScreenTime.exempt(ctx).size})") }
+                }
+            }
+            item {
+                var txt by remember { mutableStateOf(ScreenTime.bubbleText(ctx)) }
+                val dOnly = remember(version) { ScreenTime.dhikrOnly(ctx) }
+                val every = remember(version) { ScreenTime.dhikrEvery(ctx) }
+                SectionCard(title = "💬 نص التذكير والأذكار") {
+                    OutlinedTextField(txt, { txt = it.take(120); ScreenTime.setBubbleText(ctx, txt) }, label = { Text("نص يظهر مع التذكير (اختياري)") },
+                        placeholder = { Text("مثلاً: قم وتحرك قليلاً 🚶") }, modifier = Modifier.fillMaxWidth(), maxLines = 3)
+                    SwitchRow("📿 ذكر قصير مع كل تذكير", ScreenTime.dhikr(ctx), "سبحان الله، الحمد لله… بالتناوب مع العداد") { ScreenTime.setDhikr(ctx, it); version++ }
+                    SwitchRow("📿 تذكير بالأذكار وحده", dOnly, "يظهر حتى بدون العداد أو الهدف، أثناء استعمال الهاتف فقط") { ScreenTime.setDhikrOnly(ctx, it); version++ }
+                    if (dOnly) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(5, 10, 15, 30, 60).forEach { m -> FilterChip(every == m, { ScreenTime.setDhikrEvery(ctx, m); version++ }, label = { Text("كل $m د") }) }
+                    }
+                    Text("مثال: " + ScreenTime.bubbleMessage(if (on) "⏳ 1:45" else null, txt, ScreenTime.shortAdhkar.first()).replace("\n", " · "),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                 }
             }
             item {

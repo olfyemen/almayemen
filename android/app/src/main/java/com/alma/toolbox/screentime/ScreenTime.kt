@@ -99,6 +99,35 @@ object ScreenTime {
     fun extraMin(ctx: Context): Int = if (prefs(ctx).getString("extra_day", "") == LocalDate.now().toString()) prefs(ctx).getInt("extra", 0) else 0
     fun addExtra(ctx: Context, min: Int) = prefs(ctx).edit().putString("extra_day", LocalDate.now().toString()).putInt("extra", extraMin(ctx) + min).apply()
 
+    // ------------- the reminder box: own text and short adhkar -------------
+    val shortAdhkar = listOf(
+        "سبحان الله", "الحمد لله", "لا إله إلا الله", "الله أكبر", "أستغفر الله",
+        "سبحان الله وبحمده", "سبحان الله العظيم", "سبحان الله وبحمده، سبحان الله العظيم",
+        "لا حول ولا قوة إلا بالله", "اللهم صلِّ وسلِّم على نبينا محمد", "حسبي الله ونعم الوكيل",
+        "لا إله إلا الله وحده لا شريك له", "لا إله إلا أنت سبحانك إني كنت من الظالمين", "ربِّ اغفر لي",
+    )
+    fun bubbleText(ctx: Context) = prefs(ctx).getString("btext", "") ?: ""
+    fun setBubbleText(ctx: Context, v: String) = prefs(ctx).edit().putString("btext", v.trim().take(120)).apply()
+    /** a short dhikr inside every countdown box */
+    fun dhikr(ctx: Context) = prefs(ctx).getBoolean("dhikr", false)
+    fun setDhikr(ctx: Context, v: Boolean) = prefs(ctx).edit().putBoolean("dhikr", v).apply()
+    /** a dhikr box on its own every [dhikrEvery] minutes of use, even with no goal */
+    fun dhikrOnly(ctx: Context) = prefs(ctx).getBoolean("dhikr_only", false)
+    fun setDhikrOnly(ctx: Context, v: Boolean) { prefs(ctx).edit().putBoolean("dhikr_only", v).apply(); sync(ctx) }
+    fun dhikrEvery(ctx: Context) = prefs(ctx).getInt("dhikr_every", 15)
+    fun setDhikrEvery(ctx: Context, v: Int) = prefs(ctx).edit().putInt("dhikr_every", v).apply()
+
+    /** The adhkar in turn, one after the other. */
+    fun nextDhikr(ctx: Context): String {
+        val i = prefs(ctx).getInt("dhikr_i", 0)
+        prefs(ctx).edit().putInt("dhikr_i", (i + 1) % shortAdhkar.size).apply()
+        return shortAdhkar[i % shortAdhkar.size]
+    }
+
+    /** Pure: the lines of the box. */
+    fun bubbleMessage(time: String?, custom: String, dhikr: String?): String =
+        listOfNotNull(time, custom.trim().ifEmpty { null }, dhikr?.let { "📿 $it" }).joinToString("\n")
+
     // ------------- pomodoro focus: block distracting apps -------------
     fun focusBlock(ctx: Context) = prefs(ctx).getBoolean("focus", false)
     fun setFocusBlock(ctx: Context, v: Boolean) { prefs(ctx).edit().putBoolean("focus", v).apply(); sync(ctx) }
@@ -188,7 +217,8 @@ object ScreenTime {
 
     /** Starts or stops the watcher service as the settings require. */
     fun sync(ctx: Context) {
-        val need = (enabled(ctx) || focusNow(ctx) || com.alma.toolbox.applock.AppLock.enabled(ctx)) && hasUsage(ctx)
+        val need = ((enabled(ctx) || focusNow(ctx) || com.alma.toolbox.applock.AppLock.enabled(ctx)) && hasUsage(ctx)) ||
+            (dhikrOnly(ctx) && hasOverlay(ctx))
         val i = Intent(ctx, ScreenTimeService::class.java)
         if (need) runCatching { ContextCompat.startForegroundService(ctx, i) }
         else runCatching { ctx.stopService(i) }
