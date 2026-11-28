@@ -25,11 +25,16 @@ data class TextLayer(
     val bold: Boolean = true,
     val shadow: Boolean = true,
     val outline: Boolean = false,
+    /** تثبيت المكان: لا يتحرك بالسحب */
+    val lockPos: Boolean = false,
+    /** تثبيت الحجم: لا يتغير بالقرص أو الشريط */
+    val lockSize: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id); put("text", text); put("x", x.toDouble()); put("y", y.toDouble())
         put("size", size.toDouble()); put("color", color); put("bg", background)
         put("bold", bold); put("shadow", shadow); put("outline", outline)
+        put("lockPos", lockPos); put("lockSize", lockSize)
     }
 
     companion object {
@@ -44,6 +49,8 @@ data class TextLayer(
             bold = o.optBoolean("bold", true),
             shadow = o.optBoolean("shadow", true),
             outline = o.optBoolean("outline", false),
+            lockPos = o.optBoolean("lockPos", false),
+            lockSize = o.optBoolean("lockSize", false),
         )
     }
 }

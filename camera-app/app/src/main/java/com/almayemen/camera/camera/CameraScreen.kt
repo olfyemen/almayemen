@@ -30,6 +30,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -110,7 +113,7 @@ import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-private enum class Tool { NONE, FILTERS, TEXTS, STAMP, AI }
+private enum class Tool(val title: String) { NONE("الأدوات"), FILTERS("🎨 الفلاتر والأوضاع"), TEXTS("🔤 النصوص"), STAMP("📅 ختم التاريخ"), AI("🧠 الذكاء الاصطناعي"), EXT("✨ HDR والليلي"), VIEW("📐 العرض والتصوير") }
 private enum class ProParam(val label: String) { ISO("ISO"), SHUTTER("الغالق"), FOCUS("التركيز"), WB("الأبيض"), EV("EV"), MORE("المزيد") }
 
 @Composable
@@ -138,6 +141,9 @@ fun CameraScreen(
         onDispose { vm.detach() }
     }
     var tool by remember { mutableStateOf(Tool.NONE) }
+    var sheetOpen by remember { mutableStateOf(false) }
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val openTool: (Tool) -> Unit = { t -> tool = t; sheetOpen = true }
     var proParam by remember { mutableStateOf(ProParam.ISO) }
     var selectedText by remember { mutableStateOf<Long?>(null) }
     var editingText by remember { mutableStateOf<TextLayer?>(null) }
@@ -173,17 +179,6 @@ fun CameraScreen(
                     if (vm.timerSec > 0) Text("${vm.timerSec}", color = Accent, fontSize = 13.sp)
                 }
             }
-            Text(
-                if (settings.wideAspect) "16:9" else "4:3",
-                color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.clickable {
-                    SettingsRepo.update { it.copy(wideAspect = !it.wideAspect) }
-                    vm.onSettingsChanged(true)
-                }.padding(8.dp)
-            )
-            IconButton(onClick = { SettingsRepo.update { it.copy(grid = !it.grid) } }) {
-                Icon(if (settings.grid) Icons.Filled.GridOn else Icons.Filled.GridOff, "الشبكة", tint = Color.White)
-            }
             Box(
                 Modifier.clip(RoundedCornerShape(50))
                     .background(if (vm.pro) Accent else Color(0x33FFFFFF))
@@ -215,8 +210,9 @@ fun CameraScreen(
                     )
                 }
                 if (settings.grid) GridOverlay()
-                OverlayCanvas(settings.cameraTexts, stampLines, settings, if (tool == Tool.TEXTS) selectedText else null)
-                if (tool == Tool.TEXTS) {
+                val editingTexts = sheetOpen && tool == Tool.TEXTS
+                OverlayCanvas(settings.cameraTexts, stampLines, settings, if (editingTexts) selectedText else null)
+                if (editingTexts) {
                     TextDragLayer(
                         texts = settings.cameraTexts,
                         onSelect = { selectedText = it },
@@ -227,10 +223,16 @@ fun CameraScreen(
                                 })
                             }
                         },
-                        onDoubleTap = { id -> editingText = settings.cameraTexts.firstOrNull { it.id == id } }
+                        onDoubleTap = { id -> editingText = settings.cameraTexts.firstOrNull { it.id == id } },
+                        onResize = { id, z ->
+                            SettingsRepo.update { s -> s.copy(cameraTexts = s.cameraTexts.map {
+                                if (it.id == id) it.copy(size = (it.size * z).coerceIn(0.02f, 0.25f)) else it
+                            }) }
+                        }
                     )
                 }
                 if (settings.level) LevelIndicator()
+                if (!sheetOpen) ActiveBadges(vm, settings, Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 56.dp), openTool)
                 FocusRing(vm)
                 if (vm.pro && vm.showHistogram) vm.histogram?.let { Histogram(it, Modifier.align(Alignment.TopStart).padding(8.dp)) }
                 if (vm.pro) {
@@ -284,59 +286,73 @@ fun CameraScreen(
             }
         }
 
-        // ===== لوحات الأدوات =====
+        // ===== لوحة الأدوات (تظهر وتختفي) =====
         Column(Modifier.fillMaxWidth().background(Color(0xFF0B0D10))) {
             if (vm.pro) ProPanel(vm, proParam) { proParam = it }
-            else if (vm.mode == CamMode.PHOTO && vm.availableExt.isNotEmpty()) {
-                ChipRow {
-                    Chip("عادي", vm.extension == ExtensionMode.NONE) { vm.selectExtension(ExtensionMode.NONE) }
-                    vm.availableExt.forEach { e -> Chip(e.label, vm.extension == e.mode) { vm.selectExtension(e.mode) } }
-                }
-            }
-            when (tool) {
-                Tool.FILTERS -> FiltersPanel(vm)
-                Tool.TEXTS -> {
-                    val sel = settings.cameraTexts.firstOrNull { it.id == selectedText }
-                    ChipRow {
-                        Chip("➕ نص جديد") { addingText = true }
-                        if (settings.cameraTexts.isEmpty()) Text("أضف نصاً يظهر على كل صورة وفيديو", color = Color.Gray, fontSize = 12.sp)
-                        settings.cameraTexts.forEach { t ->
-                            Chip(t.text.take(14), t.id == selectedText) { selectedText = t.id }
+            androidx.compose.animation.AnimatedVisibility(visible = sheetOpen) {
+                Column(Modifier.fillMaxWidth().heightIn(max = 330.dp).verticalScroll(rememberScrollState())) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (tool != Tool.NONE) Text("‹ رجوع", color = Accent, fontSize = 14.sp,
+                            modifier = Modifier.clickable { tool = Tool.NONE }.padding(8.dp))
+                        Text(tool.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(horizontal = 6.dp))
+                        Text("✕", color = Color.White, fontSize = 18.sp, modifier = Modifier.clickable { sheetOpen = false; tool = Tool.NONE }.padding(8.dp))
+                    }
+                    when (tool) {
+                        Tool.NONE -> ToolsGrid(vm, settings, openTool, onDocs, onPickToEdit, onCompress) {
+                            vm.lastUri?.let { u -> com.almayemen.camera.docs.ShareTools.shareUris(ctx, listOf(u), if (vm.lastIsVideo) "video/*" else "image/*") }
                         }
-                    }
-                    if (sel != null) {
-                        TextLayerControls(
-                            sel,
-                            onChange = { n -> SettingsRepo.update { s -> s.copy(cameraTexts = s.cameraTexts.map { if (it.id == n.id) n else it }) } },
-                            onEdit = { editingText = sel },
-                            onDelete = {
-                                SettingsRepo.update { s -> s.copy(cameraTexts = s.cameraTexts.filter { it.id != sel.id }) }
-                                selectedText = null
+                        Tool.FILTERS -> FiltersPanel(vm)
+                        Tool.TEXTS -> {
+                            val sel = settings.cameraTexts.firstOrNull { it.id == selectedText }
+                            ChipRow {
+                                Chip("➕ نص جديد") { addingText = true }
+                                if (settings.cameraTexts.isNotEmpty()) {
+                                    val allLocked = settings.cameraTexts.all { it.lockPos && it.lockSize }
+                                    Chip(if (allLocked) "🔓 فك تثبيت الكل" else "🔒 تثبيت الكل", allLocked) {
+                                        SettingsRepo.update { st -> st.copy(cameraTexts = st.cameraTexts.map { it.copy(lockPos = !allLocked, lockSize = !allLocked) }) }
+                                    }
+                                }
+                                settings.cameraTexts.forEach { t ->
+                                    Chip((if (t.lockPos) "📌" else "") + t.text.take(14), t.id == selectedText) { selectedText = t.id }
+                                }
                             }
-                        )
-                    }
-                }
-                Tool.STAMP -> StampPanel(vm, requestLocation)
-                Tool.AI -> ChipRow {
-                    Chip("😊 التقاط بالابتسامة", vm.smileShutter) { vm.toggleSmile() }
-                    Chip("🧠 كشف المشهد", vm.aiScene) { vm.toggleAiScene() }
-                    Chip("✨ تحسين تلقائي للصور", settings.aiAutoEnhance) {
-                        SettingsRepo.update { it.copy(aiAutoEnhance = !it.aiAutoEnhance) }
-                    }
-                }
-                Tool.NONE -> {}
-            }
-            ChipRow {
-                Chip("🎨 فلاتر", tool == Tool.FILTERS) { tool = if (tool == Tool.FILTERS) Tool.NONE else Tool.FILTERS }
-                Chip("🔤 نصوص", tool == Tool.TEXTS) { tool = if (tool == Tool.TEXTS) Tool.NONE else Tool.TEXTS }
-                Chip("📅 ختم" + if (settings.stampEnabled) " ✓" else "", tool == Tool.STAMP) { tool = if (tool == Tool.STAMP) Tool.NONE else Tool.STAMP }
-                Chip("🧠 ذكاء", tool == Tool.AI) { tool = if (tool == Tool.AI) Tool.NONE else Tool.AI }
-                Chip("📄 مستندات ونصوص") { onDocs() }
-                Chip("🖼 تعديل صورة") { onPickToEdit() }
-                Chip("🗜 ضغط") { onCompress() }
-                vm.lastUri?.let { u ->
-                    Chip("📤 مشاركة آخر لقطة") {
-                        com.almayemen.camera.docs.ShareTools.shareUris(ctx, listOf(u), if (vm.lastIsVideo) "video/*" else "image/*")
+                            if (settings.cameraTexts.isEmpty()) Text("  أضف نصاً يظهر على كل صورة وفيديو. اسحبه بإصبع وكبّره بإصبعين.", color = Color.Gray, fontSize = 12.sp)
+                            if (sel != null) {
+                                TextLayerControls(
+                                    sel,
+                                    onChange = { n -> SettingsRepo.update { s -> s.copy(cameraTexts = s.cameraTexts.map { if (it.id == n.id) n else it }) } },
+                                    onEdit = { editingText = sel },
+                                    onDelete = {
+                                        SettingsRepo.update { s -> s.copy(cameraTexts = s.cameraTexts.filter { it.id != sel.id }) }
+                                        selectedText = null
+                                    }
+                                )
+                            } else if (settings.cameraTexts.isNotEmpty()) Text("  اختر نصاً لتعديله أو المسه على الشاشة", color = Color.Gray, fontSize = 12.sp)
+                        }
+                        Tool.STAMP -> StampPanel(vm, requestLocation)
+                        Tool.AI -> Column {
+                            SwitchLine("😊 التقاط تلقائي عند الابتسامة", vm.smileShutter) { vm.toggleSmile() }
+                            SwitchLine("🧠 كشف المشهد واقتراح فلتر", vm.aiScene) { vm.toggleAiScene() }
+                            SwitchLine("✨ تحسين تلقائي لكل صورة", settings.aiAutoEnhance) { SettingsRepo.update { it.copy(aiAutoEnhance = !it.aiAutoEnhance) } }
+                        }
+                        Tool.EXT -> {
+                            if (vm.mode != CamMode.PHOTO || vm.pro) Text("  متاح في وضع «صورة» العادي فقط", color = Color.Gray, fontSize = 12.sp)
+                            else if (vm.availableExt.isEmpty()) Text("  هاتفك لا يوفر إضافات HDR/ليلي للكاميرا", color = Color.Gray, fontSize = 12.sp)
+                            else ChipRow {
+                                Chip("عادي", vm.extension == ExtensionMode.NONE) { vm.selectExtension(ExtensionMode.NONE) }
+                                vm.availableExt.forEach { e -> Chip(e.label, vm.extension == e.mode) { vm.selectExtension(e.mode) } }
+                            }
+                        }
+                        Tool.VIEW -> Column {
+                            SwitchLine("خطوط الشبكة", settings.grid) { SettingsRepo.update { it.copy(grid = !it.grid) } }
+                            SwitchLine("ميزان الاستواء", settings.level) { SettingsRepo.update { it.copy(level = !it.level) } }
+                            SwitchLine("نسبة 16:9", settings.wideAspect) {
+                                SettingsRepo.update { it.copy(wideAspect = !it.wideAspect) }
+                                vm.onSettingsChanged(true)
+                            }
+                            SwitchLine("صوت الغالق", settings.shutterSound) { SettingsRepo.update { it.copy(shutterSound = !it.shutterSound) } }
+                            SwitchLine("التصوير بزر الصوت", settings.volumeShutter) { SettingsRepo.update { it.copy(volumeShutter = !it.volumeShutter) } }
+                        }
                     }
                 }
             }
@@ -344,18 +360,27 @@ fun CameraScreen(
 
         // ===== الأوضاع =====
         Row(
-            Modifier.fillMaxWidth().background(Color.Black).padding(vertical = 6.dp),
-            horizontalArrangement = Arrangement.Center
+            Modifier.fillMaxWidth().background(Color.Black).padding(vertical = 6.dp, horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            Box(
+                Modifier.clip(RoundedCornerShape(50))
+                    .background(if (sheetOpen) Accent else Color(0x33FFFFFF))
+                    .clickable { sheetOpen = !sheetOpen; if (!sheetOpen) tool = Tool.NONE }
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            ) { Text(if (sheetOpen) "✕ إخفاء" else "🧰 الأدوات", color = if (sheetOpen) Color.Black else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+            Spacer(Modifier.weight(1f))
             CamMode.values().forEach { m ->
                 Text(
                     m.label,
                     color = if (vm.mode == m) Accent else Color.White,
                     fontWeight = if (vm.mode == m) FontWeight.Bold else FontWeight.Normal,
                     fontSize = 15.sp,
-                    modifier = Modifier.clickable { vm.setModeTo(m) }.padding(horizontal = 16.dp, vertical = 4.dp)
+                    modifier = Modifier.clickable { vm.setModeTo(m) }.padding(horizontal = 12.dp, vertical = 4.dp)
                 )
             }
+            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.width(60.dp))
         }
 
         // ===== أزرار التصوير =====
@@ -439,9 +464,13 @@ private fun attachGestures(ctx: Context, pv: PreviewView, vm: CameraViewModel) {
 @Composable
 private fun ShutterButton(vm: CameraViewModel) {
     val isVideo = vm.mode == CamMode.VIDEO
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Box(
         Modifier.size(78.dp).clip(CircleShape).border(4.dp, Color.White, CircleShape)
-            .clickable { vm.shutter() },
+            .clickable {
+                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                vm.shutter()
+            },
         contentAlignment = Alignment.Center
     ) {
         when {
@@ -698,6 +727,84 @@ private fun ProPanel(vm: CameraViewModel, param: ProParam, onParam: (ProParam) -
         }
         ChipRow {
             ProParam.values().forEach { p -> Chip(p.label, p == param) { onParam(p) } }
+        }
+    }
+}
+
+
+@Composable
+private fun SwitchLine(title: String, checked: Boolean, onToggle: () -> Unit) {
+    com.almayemen.camera.ui.SwitchRow(title, checked) { onToggle() }
+}
+
+/** شبكة الأدوات المرتبة */
+@Composable
+private fun ToolsGrid(
+    vm: CameraViewModel,
+    s: com.almayemen.camera.data.AppSettings,
+    open: (Tool) -> Unit,
+    onDocs: () -> Unit,
+    onPickToEdit: () -> Unit,
+    onCompress: () -> Unit,
+    onShare: () -> Unit,
+) {
+    data class T(val icon: String, val label: String, val active: Boolean, val action: () -> Unit)
+    val capture = listOf(
+        T("🎨", "فلاتر وأوضاع", vm.filterId != "none" || !vm.adj.isNeutral) { open(Tool.FILTERS) },
+        T("🔤", "نصوص", s.cameraTexts.isNotEmpty()) { open(Tool.TEXTS) },
+        T("📅", "ختم التاريخ", s.stampEnabled) { open(Tool.STAMP) },
+        T("🧠", "ذكاء", vm.smileShutter || vm.aiScene || s.aiAutoEnhance) { open(Tool.AI) },
+        T("✨", "HDR وليلي", vm.extension != ExtensionMode.NONE) { open(Tool.EXT) },
+        T("📐", "العرض", s.grid || s.wideAspect) { open(Tool.VIEW) },
+    )
+    val more = buildList {
+        add(T("📄", "مستندات ونصوص", false, onDocs))
+        add(T("🖼", "تعديل صورة", false, onPickToEdit))
+        add(T("🗜", "ضغط الحجم", false, onCompress))
+        if (vm.lastUri != null) add(T("📤", "مشاركة آخر لقطة", false, onShare))
+    }
+    @Composable
+    fun Section(title: String, items: List<T>) {
+        Text(title, color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(start = 14.dp, top = 4.dp))
+        items.chunked(4).forEach { row ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                row.forEach { t ->
+                    Column(
+                        Modifier.weight(1f).padding(4.dp).clip(RoundedCornerShape(12.dp))
+                            .background(if (t.active) Accent.copy(alpha = 0.25f) else Color(0x22FFFFFF))
+                            .clickable { t.action() }.padding(vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(t.icon, fontSize = 22.sp)
+                        Text(t.label, color = if (t.active) Accent else Color.White, fontSize = 11.sp, maxLines = 1)
+                    }
+                }
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+    Section("التصوير", capture)
+    Section("أدوات أخرى", more)
+}
+
+/** شارات صغيرة تبين الميزات المفعّلة عند إخفاء الأدوات */
+@Composable
+private fun ActiveBadges(vm: CameraViewModel, s: com.almayemen.camera.data.AppSettings, modifier: Modifier, open: (Tool) -> Unit) {
+    val items = buildList {
+        if (vm.filterId != "none") add("🎨 " + Filters.byId(vm.filterId).name to Tool.FILTERS)
+        if (s.stampEnabled) add("📅 ختم" to Tool.STAMP)
+        if (s.cameraTexts.isNotEmpty()) add("🔤 ${s.cameraTexts.size}" to Tool.TEXTS)
+        if (vm.smileShutter) add("😊" to Tool.AI)
+        if (vm.extension != ExtensionMode.NONE) add("✨ " + (vm.availableExt.firstOrNull { it.mode == vm.extension }?.label ?: "") to Tool.EXT)
+    }
+    if (items.isEmpty()) return
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        items.forEach { (label, t) ->
+            Text(
+                label, color = Color.White, fontSize = 11.sp,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0x88000000))
+                    .clickable { open(t) }.padding(horizontal = 8.dp, vertical = 3.dp)
+            )
         }
     }
 }

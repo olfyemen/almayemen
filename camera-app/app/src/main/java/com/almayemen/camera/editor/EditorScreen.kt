@@ -150,7 +150,10 @@ fun EditorScreen(vm: EditorViewModel, uri: Uri, onOcr: (Uri) -> Unit, onBack: ()
                                         if (it.id == id) it.copy(x = (it.x + dx).coerceIn(0f, 1f), y = (it.y + dy).coerceIn(0f, 1f)) else it
                                     }
                                 },
-                                onDoubleTap = { id -> editing = vm.texts.firstOrNull { it.id == id } }
+                                onDoubleTap = { id -> editing = vm.texts.firstOrNull { it.id == id } },
+                                onResize = { id, z ->
+                                    vm.texts = vm.texts.map { if (it.id == id) it.copy(size = (it.size * z).coerceIn(0.02f, 0.25f)) else it }
+                                }
                             )
                         }
                     }

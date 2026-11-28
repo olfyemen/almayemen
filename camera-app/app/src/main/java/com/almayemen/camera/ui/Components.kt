@@ -3,7 +3,11 @@ package com.almayemen.camera.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -107,11 +111,12 @@ fun LabeledSlider(
     range: ClosedFloatingPointRange<Float>,
     valueText: String,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     onChange: (Float) -> Unit,
 ) {
     Row(modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = Color.White, fontSize = 13.sp, modifier = Modifier.width(86.dp))
-        Slider(value = value, onValueChange = onChange, valueRange = range, modifier = Modifier.weight(1f))
+        Slider(value = value, onValueChange = onChange, valueRange = range, enabled = enabled, modifier = Modifier.weight(1f))
         Text(valueText, color = Accent, fontSize = 12.sp, modifier = Modifier.width(56.dp), textAlign = TextAlign.Center)
     }
 }
@@ -155,27 +160,24 @@ fun OverlayCanvas(texts: List<TextLayer>, stampLines: List<String>, settings: Ap
     }
 }
 
-/** طبقة تلتقط السحب لتحريك النصوص */
+/**
+ * طبقة تحريك النصوص: إصبع واحد للتحريك، إصبعان للتكبير/التصغير،
+ * لمستان للتعديل. تحترم تثبيت المكان والحجم.
+ */
 @Composable
 fun TextDragLayer(
     texts: List<TextLayer>,
     onSelect: (Long?) -> Unit,
     onMove: (Long, Float, Float) -> Unit,
     onDoubleTap: (Long) -> Unit = {},
+    onResize: (Long, Float) -> Unit = { _, _ -> },
 ) {
     val current by rememberUpdatedState(texts)
-    var dragging by remember { mutableStateOf<Long?>(null) }
     Box(
         Modifier
             .fillMaxSize()
             .pointerInput(Unit) {
                 detectTapGestures(
-                    onTap = { pos ->
-                        val hit = current.lastOrNull {
-                            OverlayRenderer.layerBounds(size.width.toFloat(), size.height.toFloat(), it).contains(pos.x, pos.y)
-                        }
-                        onSelect(hit?.id)
-                    },
                     onDoubleTap = { pos ->
                         current.lastOrNull {
                             OverlayRenderer.layerBounds(size.width.toFloat(), size.height.toFloat(), it).contains(pos.x, pos.y)
@@ -184,24 +186,25 @@ fun TextDragLayer(
                 )
             }
             .pointerInput(Unit) {
-                detectDragGestures(
-                    onDragStart = { pos ->
-                        val hit = current.lastOrNull {
-                            OverlayRenderer.layerBounds(size.width.toFloat(), size.height.toFloat(), it).contains(pos.x, pos.y)
-                        }
-                        dragging = hit?.id
-                        onSelect(hit?.id)
-                    },
-                    onDragEnd = { dragging = null },
-                    onDragCancel = { dragging = null },
-                    onDrag = { change, delta ->
-                        val id = dragging
-                        if (id != null) {
-                            change.consume()
-                            onMove(id, delta.x / size.width, delta.y / size.height)
-                        }
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val w = size.width.toFloat()
+                    val h = size.height.toFloat()
+                    val hit = current.lastOrNull { OverlayRenderer.layerBounds(w, h, it).contains(down.position.x, down.position.y) }
+                    onSelect(hit?.id)
+                    if (hit == null) return@awaitEachGesture
+                    val id = hit.id
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        if (event.changes.none { it.pressed }) break
+                        val layer = current.firstOrNull { it.id == id } ?: break
+                        val pan = event.calculatePan()
+                        val zoom = event.calculateZoom()
+                        if (!layer.lockPos && (pan.x != 0f || pan.y != 0f)) onMove(id, pan.x / w, pan.y / h)
+                        if (!layer.lockSize && zoom != 1f) onResize(id, zoom)
+                        event.changes.forEach { if (it.positionChanged()) it.consume() }
                     }
-                )
+                }
             }
     )
 }
@@ -254,14 +257,26 @@ fun TextInputDialog(title: String, initial: String, onDismiss: () -> Unit, onDon
 fun TextLayerControls(layer: TextLayer, onChange: (TextLayer) -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         ChipRow {
+            Chip(if (layer.lockPos) "📌 المكان مثبّت" else "📍 تثبيت المكان", layer.lockPos) { onChange(layer.copy(lockPos = !layer.lockPos)) }
+            Chip(if (layer.lockSize) "🔒 الحجم مثبّت" else "🔓 تثبيت الحجم", layer.lockSize) { onChange(layer.copy(lockSize = !layer.lockSize)) }
             Chip("✏️ تعديل") { onEdit() }
+            Chip("🗑 حذف") { onDelete() }
+        }
+        if (!layer.lockPos) ChipRow {
+            Text("المكان:", color = Color.Gray, fontSize = 12.sp)
+            listOf("أعلى" to 0.1f, "وسط" to 0.5f, "أسفل" to 0.88f).forEach { (l, y) -> Chip(l) { onChange(layer.copy(y = y)) } }
+            listOf("يمين" to 0.8f, "منتصف" to 0.5f, "يسار" to 0.2f).forEach { (l, x) -> Chip(l) { onChange(layer.copy(x = x)) } }
+        }
+        LabeledSlider(
+            if (layer.lockSize) "الحجم 🔒" else "الحجم", layer.size, 0.02f..0.25f, "${(layer.size * 100).toInt()}",
+            enabled = !layer.lockSize
+        ) { onChange(layer.copy(size = it)) }
+        ChipRow {
             Chip("عريض", layer.bold) { onChange(layer.copy(bold = !layer.bold)) }
             Chip("خلفية", layer.background) { onChange(layer.copy(background = !layer.background)) }
             Chip("ظل", layer.shadow) { onChange(layer.copy(shadow = !layer.shadow)) }
             Chip("حدود", layer.outline) { onChange(layer.copy(outline = !layer.outline)) }
-            Chip("🗑 حذف") { onDelete() }
         }
-        LabeledSlider("الحجم", layer.size, 0.02f..0.25f, "${(layer.size * 100).toInt()}") { onChange(layer.copy(size = it)) }
         ColorPicker(layer.color) { onChange(layer.copy(color = it)) }
     }
 }
