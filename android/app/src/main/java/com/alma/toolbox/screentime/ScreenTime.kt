@@ -188,7 +188,7 @@ object ScreenTime {
 
     /** Starts or stops the watcher service as the settings require. */
     fun sync(ctx: Context) {
-        val need = (enabled(ctx) || focusNow(ctx)) && hasUsage(ctx)
+        val need = (enabled(ctx) || focusNow(ctx) || com.alma.toolbox.applock.AppLock.enabled(ctx)) && hasUsage(ctx)
         val i = Intent(ctx, ScreenTimeService::class.java)
         if (need) runCatching { ContextCompat.startForegroundService(ctx, i) }
         else runCatching { ctx.stopService(i) }

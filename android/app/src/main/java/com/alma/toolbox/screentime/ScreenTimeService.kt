@@ -48,7 +48,7 @@ class ScreenTimeService : Service() {
         override fun onReceive(c: Context, i: Intent) {
             screenOn = i.action != Intent.ACTION_SCREEN_OFF
             h.removeCallbacks(tick)
-            if (screenOn) { baseAt = 0; h.post(tick) } else { hideBubble(); hideLock() }
+            if (screenOn) { baseAt = 0; h.post(tick) } else { hideBubble(); hideLock(); com.alma.toolbox.applock.AppLock.lockAll() }
         }
     }
 
@@ -84,9 +84,11 @@ class ScreenTimeService : Service() {
             if (!screenOn) return
             val on = ScreenTime.enabled(this@ScreenTimeService)
             val focus = ScreenTime.focusNow(this@ScreenTimeService)
-            if (!on && !focus) { stopSelf(); return }
-            var fast = false
             val ctx = this@ScreenTimeService
+            val appLock = com.alma.toolbox.applock.AppLock.enabled(ctx)
+            if (!on && !focus && !appLock) { stopSelf(); return }
+            var fast = false
+            if (!on && appLock) Notify.nm(ctx).notify(7301, note("🔒 قفل التطبيقات يعمل"))
             if (on) {
                 val u = used(); val goal = ScreenTime.goalMs(ctx)
                 val left = goal - u
@@ -100,8 +102,10 @@ class ScreenTimeService : Service() {
                 if (left <= 0 && ScreenTime.lock(ctx)) fast = true
             }
             if (focus) fast = true
+            val fgNow = if (fast || appLock) foreground() else null
+            if (appLock) com.alma.toolbox.applock.AppLock.onForeground(ctx, fgNow)
             if (fast && ScreenTime.hasOverlay(ctx)) {
-                val fg = ScreenTime.foreground(ctx)
+                val fg = fgNow
                 val allowed = ScreenTime.alwaysAllowed(ctx)
                 when {
                     fg != null && focus && fg in ScreenTime.distracting(ctx) && fg !in allowed -> showLock("focus")
@@ -109,8 +113,25 @@ class ScreenTimeService : Service() {
                     fg != null -> hideLock()
                 }
             } else hideLock()
-            h.postDelayed(this, if (fast) 1500L else Power.every(ctx, 60_000L, 120_000L))
+            h.postDelayed(this, if (appLock) 900L else if (fast) 1500L else Power.every(ctx, 60_000L, 120_000L))
         }
+    }
+
+    // incremental foreground tracking: only the events since the last check are read
+    private var fgPkg: String? = null
+    private var fgAt = 0L
+    private fun foreground(): String? {
+        val now = System.currentTimeMillis()
+        val from = if (fgAt == 0L || now - fgAt > 10 * 60_000L) now - 30 * 60_000L else fgAt - 1500
+        ScreenTime.events(this, from, now).sortedBy { it.t }.forEach { e ->
+            when (e.type) {
+                ScreenTime.RESUMED -> fgPkg = e.pkg
+                ScreenTime.PAUSED, ScreenTime.STOPPED -> if (fgPkg == e.pkg) fgPkg = null
+                ScreenTime.SCREEN_OFF -> fgPkg = null
+            }
+        }
+        fgAt = now
+        return fgPkg
     }
 
     private fun params(full: Boolean) = WindowManager.LayoutParams(
