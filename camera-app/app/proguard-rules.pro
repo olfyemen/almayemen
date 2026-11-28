@@ -5,3 +5,5 @@
 -dontwarn com.google.errorprone.annotations.**
 -dontwarn org.checkerframework.**
 -dontwarn javax.annotation.**
+-keep class com.googlecode.tesseract.android.** { *; }
+-keep class com.google.android.gms.** { *; }

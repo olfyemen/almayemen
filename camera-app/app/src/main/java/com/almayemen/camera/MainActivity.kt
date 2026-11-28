@@ -51,11 +51,14 @@ sealed class Route {
     data class Editor(val uri: Uri) : Route()
     data object Compress : Route()
     data object Settings : Route()
+    data object Docs : Route()
+    data object About : Route()
 }
 
 class MainActivity : ComponentActivity() {
     private val cameraVm: CameraViewModel by viewModels()
     private val compressVm: CompressViewModel by viewModels()
+    private val docVm: com.almayemen.camera.docs.DocViewModel by viewModels()
     private var route by mutableStateOf<Route>(Route.Camera)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -93,12 +96,18 @@ class MainActivity : ComponentActivity() {
                         onPickToEdit = launchPick,
                         onCompress = { route = Route.Compress },
                         onSettings = { route = Route.Settings },
+                        onDocs = { route = Route.Docs },
                         requestLocation = requestLocation,
                     )
                     is Route.Editor -> {
                         BackHandler { route = Route.Camera }
                         val evm: EditorViewModel = viewModel(key = r.uri.toString())
-                        EditorScreen(evm, r.uri) { route = Route.Camera }
+                        EditorScreen(evm, r.uri, onOcr = { u ->
+                            docVm.clear()
+                            docVm.addImages(listOf(u))
+                            docVm.ocr()
+                            route = Route.Docs
+                        }) { route = Route.Camera }
                     }
                     Route.Compress -> {
                         BackHandler { route = Route.Camera }
@@ -109,8 +118,17 @@ class MainActivity : ComponentActivity() {
                             route = Route.Camera
                             cameraVm.onSettingsChanged(rebind)
                         },
+                        onAbout = { route = Route.About },
                         requestLocation = requestLocation,
                     )
+                    Route.Docs -> {
+                        BackHandler { route = Route.Camera }
+                        com.almayemen.camera.docs.DocScreen(docVm) { route = Route.Camera }
+                    }
+                    Route.About -> {
+                        BackHandler { route = Route.Settings }
+                        com.almayemen.camera.settings.AboutScreen { route = Route.Settings }
+                    }
                 }
             }
         }

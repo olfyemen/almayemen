@@ -85,7 +85,9 @@ private enum class AdjParam(val label: String) {
 }
 
 @Composable
-fun EditorScreen(vm: EditorViewModel, uri: Uri, onBack: () -> Unit) {
+fun EditorScreen(vm: EditorViewModel, uri: Uri, onOcr: (Uri) -> Unit, onBack: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var naming by remember { mutableStateOf(false) }
     LaunchedEffect(uri) { vm.load(uri) }
     val settings by SettingsRepo.state.collectAsState()
     var tab by remember { mutableStateOf(ETab.FILTER) }
@@ -165,17 +167,31 @@ fun EditorScreen(vm: EditorViewModel, uri: Uri, onBack: () -> Unit) {
                 }
             }
             vm.savedInfo?.let { info ->
-                Text(
-                    info, color = Color.Black, fontSize = 13.sp,
-                    modifier = Modifier.align(Alignment.TopCenter).padding(8.dp)
-                        .background(Accent, RoundedCornerShape(8.dp)).clickable { vm.savedInfo = null }.padding(8.dp)
-                )
+                Column(
+                    Modifier.align(Alignment.TopCenter).padding(8.dp)
+                        .background(Accent, RoundedCornerShape(8.dp)).padding(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(info, color = Color.Black, fontSize = 13.sp)
+                    Row {
+                        vm.lastSaved?.let { u ->
+                            TextButton(onClick = {
+                                com.almayemen.camera.docs.ShareTools.shareUris(ctx, listOf(u), "image/*")
+                            }) { Text("📤 مشاركة", color = Color.Black) }
+                        }
+                        TextButton(onClick = { vm.savedInfo = null }) { Text("إغلاق", color = Color.Black) }
+                    }
+                }
             }
         }
 
         Column(Modifier.fillMaxWidth().background(Color(0xFF0B0D10)).padding(vertical = 4.dp)) {
             when (tab) {
                 ETab.FILTER -> {
+                    ChipRow {
+                        Chip("💾 حفظ كوضع") { naming = true }
+                        settings.presets.forEach { p -> Chip("⭐ " + p.name) { vm.applyPreset(p) } }
+                    }
                     ChipRow {
                         Filters.presets.forEach { f ->
                             Row(
@@ -220,6 +236,7 @@ fun EditorScreen(vm: EditorViewModel, uri: Uri, onBack: () -> Unit) {
                         Chip("🎯 فلتر ذكي حسب المشهد") { vm.smartFilter() }
                         Chip("🌗 HDR ذكي") { vm.smartHdr() }
                         Chip("🔍 توضيح التفاصيل") { vm.sharpen() }
+                        Chip("🔤 استخراج النص") { onOcr(uri) }
                     }
                     ChipRow {
                         Chip("👤 بورتريه (تمويه الخلفية)") { vm.portrait() }
@@ -279,6 +296,10 @@ fun EditorScreen(vm: EditorViewModel, uri: Uri, onBack: () -> Unit) {
             editing = null
             vm.texts = vm.texts.map { if (it.id == l.id) it.copy(text = t) else it }
         }
+    }
+    if (naming) TextInputDialog("اسم الوضع", "", { naming = false }) { name ->
+        naming = false
+        if (name.isNotBlank()) SettingsRepo.update { it.copy(presets = it.presets + vm.currentPreset(name.trim())) }
     }
     if (saveDialog) SaveDialog(vm.defaultOutput(), onDismiss = { saveDialog = false }) { out ->
         saveDialog = false

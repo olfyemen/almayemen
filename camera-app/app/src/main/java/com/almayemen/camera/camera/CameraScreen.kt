@@ -121,6 +121,7 @@ fun CameraScreen(
     onPickToEdit: () -> Unit,
     onCompress: () -> Unit,
     onSettings: () -> Unit,
+    onDocs: () -> Unit,
     requestLocation: () -> Unit,
 ) {
     val ctx = LocalContext.current
@@ -204,7 +205,7 @@ fun CameraScreen(
                     modifier = Modifier.fillMaxSize()
                 )
                 val frame = vm.liveFrame
-                if (frame != null && vm.filterId != "none") {
+                if (frame != null && (vm.filterId != "none" || !vm.adj.isNeutral)) {
                     Image(
                         bitmap = frame.asImageBitmap(),
                         contentDescription = null,
@@ -330,8 +331,14 @@ fun CameraScreen(
                 Chip("🔤 نصوص", tool == Tool.TEXTS) { tool = if (tool == Tool.TEXTS) Tool.NONE else Tool.TEXTS }
                 Chip("📅 ختم" + if (settings.stampEnabled) " ✓" else "", tool == Tool.STAMP) { tool = if (tool == Tool.STAMP) Tool.NONE else Tool.STAMP }
                 Chip("🧠 ذكاء", tool == Tool.AI) { tool = if (tool == Tool.AI) Tool.NONE else Tool.AI }
+                Chip("📄 مستندات ونصوص") { onDocs() }
                 Chip("🖼 تعديل صورة") { onPickToEdit() }
                 Chip("🗜 ضغط") { onCompress() }
+                vm.lastUri?.let { u ->
+                    Chip("📤 مشاركة آخر لقطة") {
+                        com.almayemen.camera.docs.ShareTools.shareUris(ctx, listOf(u), if (vm.lastIsVideo) "video/*" else "image/*")
+                    }
+                }
             }
         }
 
@@ -565,7 +572,21 @@ private fun Histogram(bins: IntArray, modifier: Modifier) {
 
 @Composable
 private fun FiltersPanel(vm: CameraViewModel) {
+    val s by SettingsRepo.state.collectAsState()
+    var naming by remember { mutableStateOf(false) }
     Column {
+        ChipRow {
+            Chip("💾 حفظ الوضع الحالي") { naming = true }
+            Chip("↺ بدون") { vm.clearLook() }
+            s.presets.forEach { p -> Chip("⭐ " + p.name) { vm.applyPreset(p) } }
+        }
+        if (naming) TextInputDialog("اسم الوضع (يحفظ الفلتر والضبط وإعدادات PRO)", "", { naming = false }) { name ->
+            naming = false
+            if (name.isNotBlank()) {
+                SettingsRepo.update { it.copy(presets = it.presets + vm.currentPreset(name.trim())) }
+                vm.toast("تم حفظ الوضع «${name.trim()}»")
+            }
+        }
         ChipRow {
             Filters.presets.forEach { f ->
                 Row(

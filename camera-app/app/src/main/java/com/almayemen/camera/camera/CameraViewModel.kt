@@ -175,8 +175,41 @@ class CameraViewModel(app: Application) : AndroidViewModel(app) {
     var focusTick by mutableIntStateOf(0); private set
     var uiRotation by mutableFloatStateOf(0f); private set
 
-    private val filterActive get() = filterId != "none"
-    fun filterMatrix(): FloatArray = Filters.combined(Filters.byId(filterId), filterIntensity)
+    var adj by mutableStateOf(com.almayemen.camera.imaging.Adjustments()); private set
+    private val filterActive get() = filterId != "none" || !adj.isNeutral
+    fun filterMatrix(): FloatArray = Filters.combined(Filters.byId(filterId), filterIntensity, adj)
+
+    /** تطبيق وضع محفوظ (فلتر + ضبط + إعدادات PRO) */
+    fun applyPreset(p: com.almayemen.camera.data.UserPreset) {
+        val wasActive = filterActive
+        filterId = p.filterId
+        filterIntensity = p.intensity
+        adj = p.adj
+        if (p.hasPro) {
+            if (p.iso > 0) { iso = p.iso; isoManual = true }
+            if (p.shutterNs > 0) { exposureNs = p.shutterNs; shutterManual = true }
+            awb = p.wb
+            noiseReduction = p.noiseReduction
+            edgeEnhance = p.edge
+            evIndex = p.ev
+            camera?.cameraControl?.setExposureCompensationIndex(p.ev)
+            if (!pro) { pro = true; rebind(); return }
+            applyPro()
+        }
+        if (wasActive != filterActive) rebind()
+    }
+
+    fun clearLook() {
+        val wasActive = filterActive
+        filterId = "none"; adj = com.almayemen.camera.imaging.Adjustments(); filterIntensity = 1f
+        if (wasActive) rebind()
+    }
+
+    fun currentPreset(name: String) = com.almayemen.camera.data.UserPreset(
+        name = name, filterId = filterId, intensity = filterIntensity, adj = adj,
+        hasPro = pro, iso = if (isoManual) iso else 0, shutterNs = if (shutterManual) exposureNs else 0L,
+        wb = awb, ev = evIndex, noiseReduction = noiseReduction, edge = edgeEnhance,
+    )
 
     // ================= الربط =================
     fun attach(owner: LifecycleOwner, view: PreviewView) {

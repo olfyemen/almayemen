@@ -71,6 +71,7 @@ class CompressItem(val uri: Uri, val name: String, val isVideo: Boolean, val ori
     var progress by mutableStateOf(-1)
     var result by mutableStateOf(-1L)
     var estimate by mutableStateOf(-1L)
+    var outUri by mutableStateOf<Uri?>(null)
 }
 
 class CompressViewModel(app: Application) : AndroidViewModel(app) {
@@ -148,6 +149,7 @@ class CompressViewModel(app: Application) : AndroidViewModel(app) {
         val base = item.name.substringBeforeLast('.')
         val uri = MediaSaver.publishImage(ctx, enc, base + "_small")
         withContext(Dispatchers.Main) {
+            item.outUri = uri
             item.result = size
             item.status = if (uri != null) "تم ✓ " + saving(item.original, size) else "تعذر الحفظ"
         }
@@ -173,6 +175,7 @@ class CompressViewModel(app: Application) : AndroidViewModel(app) {
         val size = out.length()
         val base = item.name.substringBeforeLast('.')
         val uri = withContext(Dispatchers.IO) { MediaSaver.publishVideo(ctx, out, base + "_small", startTime) }
+        item.outUri = uri
         item.result = size
         item.status = if (uri != null) "تم ✓ " + saving(item.original, size) else "تعذر الحفظ"
     }
@@ -186,6 +189,7 @@ class CompressViewModel(app: Application) : AndroidViewModel(app) {
 
 @Composable
 fun CompressScreen(vm: CompressViewModel, onBack: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val pickImages = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(50)) { uris ->
         if (uris.isNotEmpty()) vm.add(uris, false)
     }
@@ -284,6 +288,13 @@ fun CompressScreen(vm: CompressViewModel, onBack: () -> Unit) {
                         "المجموع: ${MediaSaver.human(before)} ← ${MediaSaver.human(after)}",
                         color = Accent, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp)
                     )
+                    val outs = done.mapNotNull { it.outUri }
+                    if (outs.isNotEmpty()) OutlinedButton(
+                        onClick = {
+                            com.almayemen.camera.docs.ShareTools.shareUris(ctx, outs, if (done.all { it.isVideo }) "video/*" else if (done.none { it.isVideo }) "image/*" else "*/*")
+                        },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    ) { Text("📤 مشاركة الملفات المضغوطة (${outs.size})") }
                 }
             }
             items(vm.items, key = { it.uri.toString() }) { it2 ->

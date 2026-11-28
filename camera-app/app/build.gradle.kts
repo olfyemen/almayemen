@@ -12,8 +12,10 @@ android {
         applicationId = "com.almayemen.camera"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        // رقم البناء من GitHub Actions ليعمل التحقق من التحديثات
+        val build = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+        versionCode = build
+        versionName = "1.$build"
     }
 
     buildTypes {
@@ -37,6 +39,10 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+    androidResources {
+        noCompress += "traineddata"
     }
     lint {
         abortOnError = false
@@ -80,6 +86,11 @@ dependencies {
     implementation("com.google.mlkit:segmentation-selfie:16.0.0-beta6")
     implementation("com.google.mlkit:face-detection:16.1.7")
     implementation("com.google.mlkit:image-labeling:17.0.9")
+
+    // ماسح المستندات الاحترافي (كشف الحواف وتصحيح المنظور)
+    implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1")
+    // التعرف على النصوص العربية والإنجليزية بدون إنترنت
+    implementation("cz.adaptech.tesseract4android:tesseract4android:4.7.0")
 
     implementation("androidx.exifinterface:exifinterface:1.3.7")
     implementation("androidx.heifwriter:heifwriter:1.0.0")

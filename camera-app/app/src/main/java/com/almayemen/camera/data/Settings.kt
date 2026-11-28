@@ -92,6 +92,14 @@ data class AppSettings(
     val shutterSound: Boolean = true,
     val volumeShutter: Boolean = true,
     val wideAspect: Boolean = false,
+    // الأوضاع المحفوظة
+    val presets: List<UserPreset> = UserPreset.builtIn,
+    // حول
+    val aboutName: String = "م/ ماهر العلفي",
+    val aboutPhone: String = "00967777408089",
+    val aboutNote: String = "تصميم وبرمجة · لوجه الله",
+    val dedication: String = DEFAULT_DEDICATION,
+    val ocrLang: String = "ara+eng",
 ) {
     fun photoOutput() = ImageOutput(photoFormat, photoQuality, photoMaxDim, photoTargetKb, true)
 
@@ -110,6 +118,9 @@ data class AppSettings(
         put("videoCompressAfter", videoCompressAfter); put("videoPreset", videoPreset.name)
         put("grid", grid); put("level", level); put("shutterSound", shutterSound)
         put("volumeShutter", volumeShutter); put("wideAspect", wideAspect)
+        put("presets", JSONArray().apply { presets.forEach { put(it.toJson()) } })
+        put("aboutName", aboutName); put("aboutPhone", aboutPhone); put("aboutNote", aboutNote)
+        put("dedication", dedication); put("ocrLang", ocrLang)
     }.toString()
 
     companion object {
@@ -154,6 +165,14 @@ data class AppSettings(
                     shutterSound = o.optBoolean("shutterSound", d.shutterSound),
                     volumeShutter = o.optBoolean("volumeShutter", d.volumeShutter),
                     wideAspect = o.optBoolean("wideAspect", d.wideAspect),
+                    presets = o.optJSONArray("presets")?.let { arr ->
+                        (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { UserPreset.fromJson(it) } }
+                    } ?: d.presets,
+                    aboutName = o.optString("aboutName", d.aboutName),
+                    aboutPhone = o.optString("aboutPhone", d.aboutPhone),
+                    aboutNote = o.optString("aboutNote", d.aboutNote),
+                    dedication = o.optString("dedication", d.dedication),
+                    ocrLang = o.optString("ocrLang", d.ocrLang),
                 )
             } catch (e: Exception) {
                 AppSettings()

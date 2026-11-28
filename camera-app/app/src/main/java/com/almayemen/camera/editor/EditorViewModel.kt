@@ -45,6 +45,15 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     var busy by mutableStateOf<String?>(null); private set
     var originalSize by mutableStateOf(-1L); private set
     var savedInfo by mutableStateOf<String?>(null)
+    var lastSaved by mutableStateOf<Uri?>(null)
+
+    fun applyPreset(p: com.almayemen.camera.data.UserPreset) {
+        filterId = p.filterId; intensity = p.intensity; adj = p.adj
+    }
+
+    fun currentPreset(name: String) = com.almayemen.camera.data.UserPreset(
+        name = name, filterId = filterId, intensity = intensity, adj = adj
+    )
     var showOriginal by mutableStateOf(false)
     var photoTime: Long = System.currentTimeMillis(); private set
     private var exif: ExifInterface? = null
@@ -157,6 +166,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
                 withContext(Dispatchers.Main) {
                     savedInfo = "تم الحفظ (${enc.format.label}) — ${MediaSaver.human(size)}" +
                         if (originalSize > 0) " بدلاً من ${MediaSaver.human(originalSize)}" else ""
+                    lastSaved = uri
                     onDone(uri)
                 }
             } catch (e: Throwable) {

@@ -46,7 +46,7 @@ import com.almayemen.camera.ui.SwitchRow
 import kotlin.math.roundToInt
 
 @Composable
-fun SettingsScreen(onBack: (rebind: Boolean) -> Unit, requestLocation: () -> Unit) {
+fun SettingsScreen(onBack: (rebind: Boolean) -> Unit, onAbout: () -> Unit, requestLocation: () -> Unit) {
     val s by SettingsRepo.state.collectAsState()
     val initial = remember { SettingsRepo.current }
     var kb by remember { mutableStateOf(if (s.photoTargetKb > 0) s.photoTargetKb.toString() else "") }
@@ -65,6 +65,10 @@ fun SettingsScreen(onBack: (rebind: Boolean) -> Unit, requestLocation: () -> Uni
             Text("الإعدادات", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            androidx.compose.material3.OutlinedButton(
+                onClick = onAbout,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+            ) { Text("ℹ️ حول التطبيق · الإهداء · التحديثات") }
             SectionTitle("📅 ختم التاريخ")
             SwitchRow("تفعيل الختم على الصور والفيديو", s.stampEnabled) { v -> SettingsRepo.update { it.copy(stampEnabled = v) } }
             Text("صيغة التاريخ", color = Color.LightGray, modifier = Modifier.padding(horizontal = 16.dp))
@@ -123,6 +127,23 @@ fun SettingsScreen(onBack: (rebind: Boolean) -> Unit, requestLocation: () -> Uni
             if (s.videoCompressAfter) ChipRow {
                 SizePreset.values().forEach { p -> Chip(p.label, s.videoPreset == p) { SettingsRepo.update { it.copy(videoPreset = p) } } }
             }
+
+            SectionTitle("⭐ أوضاعي المحفوظة")
+            if (s.presets.isEmpty()) Text("لا توجد أوضاع. احفظها من لوحة الفلاتر في الكاميرا أو المحرر.", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp))
+            s.presets.forEach { p ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(p.name, color = Color.White, fontSize = 15.sp)
+                        Text(p.summary, color = Color.Gray, fontSize = 11.sp)
+                    }
+                    androidx.compose.material3.TextButton(onClick = {
+                        SettingsRepo.update { st -> st.copy(presets = st.presets.filter { it.id != p.id }) }
+                    }) { Text("حذف", color = Color(0xFFE57373)) }
+                }
+            }
+            androidx.compose.material3.TextButton(onClick = {
+                SettingsRepo.update { st -> st.copy(presets = st.presets + com.almayemen.camera.data.UserPreset.builtIn.filter { b -> st.presets.none { it.id == b.id } }) }
+            }, modifier = Modifier.padding(horizontal = 8.dp)) { Text("استعادة الأوضاع الجاهزة") }
 
             SectionTitle("⚙️ عام")
             SwitchRow("خطوط الشبكة", s.grid) { v -> SettingsRepo.update { it.copy(grid = v) } }
