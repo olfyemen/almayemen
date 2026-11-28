@@ -29,17 +29,16 @@ jobs:
       - name: Download OCR language data
         run: |
           mkdir -p app/src/main/assets/tessdata
-          for l in ara eng; do
-            curl -fsSL -o app/src/main/assets/tessdata/$l.traineddata \
-              https://github.com/tesseract-ocr/tessdata_best/raw/main/$l.traineddata
-          done
+          # العربية بأعلى دقة، والإنجليزية بالنموذج الخفيف
+          curl -fsSL -o app/src/main/assets/tessdata/ara.traineddata https://github.com/tesseract-ocr/tessdata_best/raw/main/ara.traineddata
+          curl -fsSL -o app/src/main/assets/tessdata/eng.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/eng.traineddata
           ls -la app/src/main/assets/tessdata
 
       - name: Build APKs
         run: |
           chmod +x gradlew
           set +e
-          ./gradlew assembleRelease assembleDebug --continue 2>&1 | tee build.log
+          ./gradlew assembleRelease --continue 2>&1 | tee build.log
           status=${PIPESTATUS[0]}
           echo "=================== ملخص الأخطاء ==================="
           grep -E "^e: |error:|What went wrong|Could not (find|resolve)" build.log | sed 's#file:///home/runner/work/almayemen/almayemen/camera-app/app/src/main/java/com/almayemen/camera/##' | sort -u | head -150
@@ -48,14 +47,19 @@ jobs:
       - name: Rename APKs
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/AlmaCamera.apk
-          cp app/build/outputs/apk/debug/app-debug.apk dist/AlmaCamera-debug.apk
+          cp app/build/outputs/apk/release/app-arm64-v8a-release.apk dist/AlmaCamera.apk
+          cp app/build/outputs/apk/release/app-armeabi-v7a-release.apk dist/AlmaCamera-old-phones.apk
           ls -la dist
 
       - uses: actions/upload-artifact@v4
         with:
           name: AlmaCamera-apk
           path: camera-app/dist/*.apk
+
+      - name: Remove old assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete-asset camera-latest AlmaCamera-debug.apk -y --repo ${{ github.repository }} || true
 
       - name: Publish to release "camera-latest"
         uses: softprops/action-gh-release@v2
@@ -64,8 +68,8 @@ jobs:
           name: كاميرا الما - آخر إصدار
           prerelease: true
           body: |
-            ملف التثبيت: AlmaCamera.apk (النسخة الموصى بها).
-            AlmaCamera-debug.apk نسخة تشخيص احتياطية.
+            ملف التثبيت: AlmaCamera.apk (لمعظم الهواتف الحديثة 64-bit).
+            AlmaCamera-old-phones.apk للهواتف القديمة 32-bit فقط.
             build: ${{ github.run_number }}
             بُني من: ${{ github.sha }}
           files: camera-app/dist/*.apk

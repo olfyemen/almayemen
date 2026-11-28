@@ -44,6 +44,15 @@ android {
     androidResources {
         noCompress += "traineddata"
     }
+    // ملف منفصل لكل نوع معالج لتقليل الحجم
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
+        }
+    }
     lint {
         abortOnError = false
         checkReleaseBuilds = false
@@ -84,8 +93,9 @@ dependencies {
 
     // ذكاء اصطناعي على الجهاز (يعمل بدون إنترنت)
     implementation("com.google.mlkit:segmentation-selfie:16.0.0-beta6")
-    implementation("com.google.mlkit:face-detection:16.1.7")
-    implementation("com.google.mlkit:image-labeling:17.0.9")
+    // عبر خدمات Google Play لتقليل حجم التطبيق
+    implementation("com.google.android.gms:play-services-mlkit-face-detection:17.1.0")
+    implementation("com.google.android.gms:play-services-mlkit-image-labeling:16.0.8")
 
     // ماسح المستندات الاحترافي (كشف الحواف وتصحيح المنظور)
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1")
