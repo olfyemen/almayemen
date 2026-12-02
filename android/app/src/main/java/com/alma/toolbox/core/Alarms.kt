@@ -59,5 +59,6 @@ object Alarms {
         com.alma.toolbox.ledger.LedgerDue.schedule(ctx)
         com.alma.toolbox.data.DataGuard.scheduleCap(ctx)
         com.alma.toolbox.screentime.ScreenTime.sync(ctx)
+        com.alma.toolbox.screentime.AppRules.scheduleWeekly(ctx)
     }
 }

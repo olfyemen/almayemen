@@ -48,6 +48,13 @@ class ScreenTimeService : Service() {
     private var lastTick = 0L
     private var lastDhikrAt = 0L
     private var lastBoxAt = 0L
+    // app rules: today's per-app use, refreshed every minute, plus the live time of the app in front
+    private var appUse: Map<String, Long> = emptyMap()
+    private var appUseAt = 0L
+    private var fgSince = 0L
+    private var lastFg: String? = null
+    private val warnedRule = HashSet<String>()
+    private var sleepWarned = ""
 
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
@@ -93,12 +100,14 @@ class ScreenTimeService : Service() {
             val ctx = this@ScreenTimeService
             val appLock = com.alma.toolbox.applock.AppLock.enabled(ctx)
             val dhikrOnly = ScreenTime.dhikrOnly(ctx)
-            if (!on && !focus && !appLock && !dhikrOnly) { stopSelf(); return }
+            val rd = AppRules.load(ctx)
+            val rulesOn = AppRules.active(rd)
+            if (!on && !focus && !appLock && !dhikrOnly && !rulesOn) { stopSelf(); return }
             var fast = false
             val nowT = System.currentTimeMillis()
             if (lastTick > 0) active += minOf(nowT - lastTick, 120_000L)
             lastTick = nowT
-            if (!on) Notify.nm(ctx).notify(7301, note(if (appLock) "🔒 قفل التطبيقات يعمل" else "📿 تذكير الأذكار يعمل"))
+            if (!on) Notify.nm(ctx).notify(7301, note(when { appLock -> "🔒 قفل التطبيقات يعمل"; rulesOn -> "⏱ قواعد التطبيقات تعمل"; else -> "📿 تذكير الأذكار يعمل" }))
             if (dhikrOnly && !focus && active - lastDhikrAt >= ScreenTime.dhikrEvery(ctx) * 60_000L) {
                 lastDhikrAt = active
                 if (nowT - lastBoxAt > 90_000L) showBubble(ScreenTime.bubbleMessage(null, ScreenTime.bubbleText(ctx), ScreenTime.nextDhikr(ctx)))
@@ -117,10 +126,36 @@ class ScreenTimeService : Service() {
                 if (left <= 0 && !warned) { warned = true; showBubble("⛔ انتهى وقتك اليوم") }
                 if (left <= 0 && ScreenTime.lock(ctx)) fast = true
             }
-            if (focus) fast = true
+            if (focus || rulesOn) fast = true
             val fgNow = if (fast || appLock) foreground() else null
+            if (fgNow != lastFg) { lastFg = fgNow; fgSince = nowT }
             if (appLock) com.alma.toolbox.applock.AppLock.onForeground(ctx, fgNow)
-            if (fast && ScreenTime.hasOverlay(ctx)) {
+            // ---- app rules and sleep mode ----
+            var ruleBlock: Block? = null
+            if (rulesOn && fgNow != null) {
+                val today = java.time.LocalDate.now().toString()
+                val nowMin = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+                if (nowT - appUseAt > 60_000L) { appUse = ScreenTime.day(ctx, java.time.LocalDate.now()).apps; appUseAt = nowT }
+                val rule = rd.rules.firstOrNull { it.pkg == fgNow }
+                val usedApp = (appUse[fgNow] ?: 0L) + (nowT - maxOf(appUseAt, fgSince)).coerceAtLeast(0)
+                val system = ScreenTime.systemAllowed(ctx)
+                if (fgNow !in system) {
+                    val b = AppRules.reason(rd, rule, nowMin, nowT, today, usedApp)
+                    // sleep mode spares the always-allowed apps (phone, WhatsApp…); a rule on an app applies to it
+                    ruleBlock = if (b == Block.SLEEP && fgNow in ScreenTime.alwaysAllowed(ctx)) null else b
+                    if (rule != null && ruleBlock == null) AppRules.leftMs(rule, nowT, today, usedApp)?.let { left ->
+                        val mark = if (left <= 60_000L) "1" else if (left <= 5 * 60_000L) "5" else null
+                        if (mark != null && warnedRule.add("$today:${rule.pkg}:$mark:${rule.timerEnd}:${rule.extraMin}"))
+                            showBubble("⏳ باقي ${if (mark == "1") "دقيقة" else "5 دقائق"} على «${rule.name}»")
+                    }
+                }
+                if (rd.sleepOn && sleepWarned != today && AppRules.inWindow(nowMin, (rd.sleepFrom - 10 + 1440) % 1440, rd.sleepFrom)) {
+                    sleepWarned = today; showBubble("🌙 يبدأ وضع النوم بعد قليل")
+                }
+            }
+            if (ruleBlock != null && fgNow != null && ScreenTime.hasOverlay(ctx)) {
+                showRuleLock(fgNow, rd.rules.firstOrNull { it.pkg == fgNow }?.name, ruleBlock)
+            } else if (fast && ScreenTime.hasOverlay(ctx)) {
                 val fg = fgNow
                 val allowed = ScreenTime.alwaysAllowed(ctx)
                 when {
@@ -217,6 +252,49 @@ class ScreenTimeService : Service() {
             box.addView(label("الهاتف والواتساب والتطبيقات المستثناة تعمل دائماً.", 12f))
         }
         runCatching { wm.addView(box, params(true)); lockView = box; lockKind = kind }
+    }
+
+    private fun showRuleLock(pkg: String, name: String?, b: Block) {
+        val kind = "rule:$pkg:$b"
+        if (lockView != null && lockKind == kind) return
+        hideLock()
+        val ctx = this
+        val app = name ?: runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
+        val box = object : LinearLayout(ctx) {
+            override fun dispatchKeyEvent(e: KeyEvent): Boolean = if (e.keyCode == KeyEvent.KEYCODE_BACK) true else super.dispatchKeyEvent(e)
+        }.apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setBackgroundColor(0xF51E1B3A.toInt()); setPadding(dp(28), dp(28), dp(28), dp(28)); isClickable = true
+        }
+        fun label(t: String, size: Float, bold: Boolean = false) = TextView(ctx).apply {
+            text = t; setTextColor(Color.WHITE); textSize = size; gravity = Gravity.CENTER
+            if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD); setPadding(0, dp(6), 0, dp(6))
+        }
+        fun button(t: String, main: Boolean, act: () -> Unit) = Button(ctx).apply {
+            text = t; textSize = 16f; isAllCaps = false
+            setTextColor(if (main) Color.WHITE else 0xFF2A2160.toInt())
+            background = GradientDrawable().apply { cornerRadius = dp(24).toFloat(); setColor(if (main) 0xFF6C5CE7.toInt() else Color.WHITE) }
+            layoutParams = LinearLayout.LayoutParams(dp(260), dp(52)).apply { topMargin = dp(10) }
+            setOnClickListener { act() }
+        }
+        box.addView(label(b.emoji, 54f))
+        box.addView(label(b.title, 24f, true))
+        box.addView(label(when (b) {
+            Block.SLEEP -> "وضع النوم يعمل الآن. «$app» مغلق حتى الصباح. تصبح على خير 🌙"
+            Block.WINDOW -> "«$app» مسموح فقط في الأوقات التي حددتها."
+            Block.LIMIT -> "استخدمت «$app» الوقت المحدد له اليوم."
+            Block.TIMER -> "انتهى مؤقت «$app»، وسيبقى مغلقاً بقية اليوم."
+        }, 15f))
+        box.addView(button("إغلاق التطبيق", true) { goHome(pkg) })
+        if (b == Block.LIMIT) box.addView(button("+15 دقيقة لهذا التطبيق", false) { AppRules.addExtra(ctx, pkg, 15); hideLock() })
+        box.addView(label("الهاتف والواتساب والتطبيقات المستثناة تعمل دائماً.", 12f))
+        runCatching { wm.addView(box, params(true)); lockView = box; lockKind = kind }
+    }
+
+    /** Home, then close the app's process once it is in the background. */
+    private fun goHome(pkg: String) {
+        goHome()
+        h.postDelayed({ runCatching { getSystemService(android.app.ActivityManager::class.java).killBackgroundProcesses(pkg) } }, 1500)
     }
 
     private fun goHome() {

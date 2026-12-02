@@ -60,7 +60,7 @@ fun ScreenTimeScreen(onBack: () -> Unit) {
             if (!access) item {
                 Banner("لحساب وقت الاستخدام امنح «الوصول إلى بيانات الاستخدام».", "فتح الإعدادات") { ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
             }
-            if ((on || ScreenTime.dhikrOnly(ctx)) && !overlay) item {
+            if ((on || ScreenTime.dhikrOnly(ctx) || AppRules.active(AppRules.load(ctx))) && !overlay) item {
                 Banner("للعداد الصغير وشاشة القفل امنح «الظهور فوق التطبيقات».", "منح") {
                     ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + ctx.packageName)))
                 }
@@ -99,6 +99,7 @@ fun ScreenTimeScreen(onBack: () -> Unit) {
                     TextButton(onClick = { pick = "exempt" }) { Text("التطبيقات المستثناة من القفل (${ScreenTime.exempt(ctx).size})") }
                 }
             }
+            item { RulesSection(version) { version++ } }
             item {
                 var txt by remember { mutableStateOf(ScreenTime.bubbleText(ctx)) }
                 val dOnly = remember(version) { ScreenTime.dhikrOnly(ctx) }

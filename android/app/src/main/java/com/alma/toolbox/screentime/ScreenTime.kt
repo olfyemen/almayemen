@@ -206,6 +206,15 @@ object ScreenTime {
         return fg
     }
 
+    /** Never closed by any rule: this app, launcher, phone, settings, system UI. */
+    fun systemAllowed(ctx: Context): Set<String> {
+        val pm = ctx.packageManager
+        val home = pm.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
+        val dialer = runCatching { ctx.getSystemService(android.telecom.TelecomManager::class.java)?.defaultDialerPackage }.getOrNull()
+        return setOfNotNull(ctx.packageName, home, dialer, "com.android.settings", "com.android.systemui",
+            "com.google.android.dialer", "com.android.dialer", "com.android.phone", "com.android.emergency")
+    }
+
     /** Never locked: this app, phone, launcher, settings, system UI and the user's list. */
     fun alwaysAllowed(ctx: Context): Set<String> {
         val pm = ctx.packageManager
@@ -217,7 +226,7 @@ object ScreenTime {
 
     /** Starts or stops the watcher service as the settings require. */
     fun sync(ctx: Context) {
-        val need = ((enabled(ctx) || focusNow(ctx) || com.alma.toolbox.applock.AppLock.enabled(ctx)) && hasUsage(ctx)) ||
+        val need = ((enabled(ctx) || focusNow(ctx) || com.alma.toolbox.applock.AppLock.enabled(ctx) || AppRules.active(AppRules.load(ctx))) && hasUsage(ctx)) ||
             (dhikrOnly(ctx) && hasOverlay(ctx))
         val i = Intent(ctx, ScreenTimeService::class.java)
         if (need) runCatching { ContextCompat.startForegroundService(ctx, i) }
