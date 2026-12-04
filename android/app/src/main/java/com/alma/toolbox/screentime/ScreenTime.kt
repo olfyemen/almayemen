@@ -233,9 +233,15 @@ object ScreenTime {
         else runCatching { ctx.stopService(i) }
     }
 
+    /** Re-evaluates the rules now, even with the screen off (from an alarm or a settings change). */
+    fun check(ctx: Context) {
+        if (!AppRules.active(AppRules.load(ctx)) && !DataGuard.ruleNetActive(ctx)) return
+        runCatching { ContextCompat.startForegroundService(ctx, Intent(ctx, ScreenTimeService::class.java).setAction("check")) }
+    }
+
     fun fmt(ms: Long): String {
         val m = (ms / 60_000L).toInt()
-        return if (m >= 60) "${m / 60} س ${m % 60} د" else "$m د"
+        return if (m >= 60) (if (m % 60 == 0) "${m / 60} س" else "${m / 60} س ${m % 60} د") else "$m د"
     }
 
     fun clock(ms: Long): String {

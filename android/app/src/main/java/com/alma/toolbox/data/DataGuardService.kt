@@ -39,8 +39,8 @@ class DataGuardService : VpnService() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == "stop") { close(); stopSelf(); return START_NOT_STICKY }
-        if (!DataGuard.enabled(this)) { stopSelf(); return START_NOT_STICKY }
+        if (intent?.action == "stop" || intent?.action == "quiet_stop") { close(); stopSelf(); return START_NOT_STICKY }
+        if (!DataGuard.enabled(this) && !DataGuard.ruleNetActive(this)) { stopSelf(); return START_NOT_STICKY }
         apply()
         return START_STICKY
     }

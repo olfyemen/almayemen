@@ -43,7 +43,7 @@ fun SolarScreen(onBack: () -> Unit) {
 
 // ===================== calculator =====================
 @Composable
-private fun Calculator() {
+internal fun Calculator() {
     val ctx = LocalContext.current
     var d by remember { mutableStateOf(SolarCalc.load(ctx)) }
     fun set(n: SolarData) { d = n; SolarCalc.save(ctx, n) }
@@ -169,7 +169,7 @@ private fun ApplianceDialog(a: Appliance, onDismiss: () -> Unit, onDelete: (() -
 
 // ===================== learn =====================
 @Composable
-private fun Learn(open: (Article) -> Unit) {
+internal fun Learn(open: (Article) -> Unit) {
     var level by remember { mutableIntStateOf(0) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
@@ -196,7 +196,7 @@ private fun Learn(open: (Article) -> Unit) {
 }
 
 @Composable
-private fun ArticleView(a: Article) {
+internal fun ArticleView(a: Article) {
     val lines = remember(a) { a.body.trim().lines().filter { it.isNotBlank() } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { Pill(levelNames[a.level] ?: "", when (a.level) { 1 -> Good; 2 -> Warn; else -> Bad }) }

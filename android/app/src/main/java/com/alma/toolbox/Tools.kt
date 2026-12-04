@@ -116,6 +116,17 @@ object Shortcuts {
             .setIntent(i).build()
     }
 
+    /** A home-screen button that starts a quick mode («تركيز ساعة», «وقت العائلة»…). */
+    fun pinMode(ctx: Context, kind: String, minutes: Int): Boolean {
+        if (!ShortcutManagerCompat.isRequestPinShortcutSupported(ctx)) return false
+        val label = (if (kind == "family") "وقت العائلة" else "تركيز") + " " + (if (minutes % 60 == 0) "${minutes / 60} س" else "$minutes د")
+        val i = Intent(ctx, MainActivity::class.java).setAction(Intent.ACTION_VIEW).putExtra(MainActivity.EXTRA_MODE, "$kind:$minutes")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        val info = ShortcutInfoCompat.Builder(ctx, "mode_${kind}_$minutes").setShortLabel(label).setLongLabel(label)
+            .setIcon(IconCompat.createWithAdaptiveBitmap(emojiIcon(if (kind == "family") "👨‍👩‍👧" else "🎯", 0xFFE3E8FF))).setIntent(i).build()
+        return ShortcutManagerCompat.requestPinShortcut(ctx, info, null)
+    }
+
     /** Returns false when the launcher doesn't support pinning. */
     fun pin(ctx: Context, t: Tool): Boolean {
         if (!ShortcutManagerCompat.isRequestPinShortcutSupported(ctx)) return false

@@ -60,5 +60,6 @@ object Alarms {
         com.alma.toolbox.data.DataGuard.scheduleCap(ctx)
         com.alma.toolbox.screentime.ScreenTime.sync(ctx)
         com.alma.toolbox.screentime.AppRules.scheduleWeekly(ctx)
+        com.alma.toolbox.screentime.AppRules.scheduleNext(ctx)
     }
 }

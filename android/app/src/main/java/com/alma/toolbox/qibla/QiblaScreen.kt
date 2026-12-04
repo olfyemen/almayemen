@@ -213,15 +213,13 @@ fun QiblaScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun Dial(heading: Double, qibla: Double, aligned: Boolean) {
+internal fun Dial(heading: Double, qibla: Double, aligned: Boolean) {
     val primary = MaterialTheme.colorScheme.primary
     val onBg = MaterialTheme.colorScheme.onSurface
     val track = MaterialTheme.colorScheme.surfaceVariant
     Canvas(Modifier.size(300.dp)) {
         val c = Offset(size.width / 2, size.height / 2)
-        val rad = size.minDimension / 2 - 12f
-        // fixed pointer: where the top of the phone points
-        drawLine(if (aligned) Good else Bad, Offset(c.x, 0f), Offset(c.x, 34f), 10f)
+        val rad = size.minDimension / 2 - 46f
         rotate(-heading.toFloat(), c) {
             drawCircle(track, rad, c)
             drawCircle(primary, rad, c, style = androidx.compose.ui.graphics.drawscope.Stroke(4f))
@@ -246,5 +244,8 @@ private fun Dial(heading: Double, qibla: Double, aligned: Boolean) {
             paint.textSize = 64f
             drawContext.canvas.nativeCanvas.drawText("🕋", tip.x, tip.y + 22, paint)
         }
+        // fixed pointer above the dial: where the top of the phone points
+        val tri = androidx.compose.ui.graphics.Path().apply { moveTo(c.x, c.y - rad - 4); lineTo(c.x - 22, c.y - rad - 40); lineTo(c.x + 22, c.y - rad - 40); close() }
+        drawPath(tri, if (aligned) Good else Bad)
     }
 }

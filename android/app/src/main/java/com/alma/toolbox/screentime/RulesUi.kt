@@ -28,9 +28,37 @@ fun RulesSection(version: Int, onChange: () -> Unit) {
     var edit by remember { mutableStateOf<AppRule?>(null) }
     var pick by remember { mutableStateOf(false) }
     var tick by remember { mutableIntStateOf(0) }
-    LaunchedEffect(d) { while (d.rules.any { it.timerEnd > System.currentTimeMillis() }) { delay(1000); tick++ } }
+    LaunchedEffect(d) { while (d.rules.any { it.timerEnd > System.currentTimeMillis() } || AppRules.modeOn(d)) { delay(1000); tick++ } }
 
+    val vpn = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) {
+        onChange(); ScreenTime.check(ctx)
+    }
+    var modeMin by remember { mutableIntStateOf(60) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionCard(title = "⚡ أوضاع سريعة") {
+            key(tick) {
+                if (AppRules.modeOn(d)) {
+                    Text("${AppRules.modeName(d.mode)} يعمل · باقي ${ScreenTime.clock(d.modeEnd - System.currentTimeMillis())}", fontWeight = FontWeight.Bold, color = Good)
+                    OutlinedButton(onClick = { AppRules.endMode(ctx); onChange() }, modifier = Modifier.fillMaxWidth()) { Text("إنهاء الوضع الآن") }
+                } else {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(30, 60, 90, 120, 180).forEach { m -> FilterChip(modeMin == m, { modeMin = m }, label = { Text(ScreenTime.fmt(m * 60_000L)) }) }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = {
+                            if (ScreenTime.distracting(ctx).isEmpty()) android.widget.Toast.makeText(ctx, "اختر التطبيقات المشتتة أولاً من قسم البومودورو في الأسفل", android.widget.Toast.LENGTH_LONG).show()
+                            else { AppRules.startMode(ctx, "focus", modeMin); onChange() }
+                        }, modifier = Modifier.weight(1f)) { Text("🎯 تركيز") }
+                        Button(onClick = { AppRules.startMode(ctx, "family", modeMin); onChange() }, modifier = Modifier.weight(1f)) { Text("👨‍👩‍👧 وقت العائلة") }
+                    }
+                    Text("التركيز يقفل التطبيقات المشتتة. وقت العائلة يقفل كل شيء ما عدا الهاتف والواتساب والمستثناة.", style = MaterialTheme.typography.bodySmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(onClick = { if (!com.alma.toolbox.Shortcuts.pinMode(ctx, "focus", modeMin)) noPin(ctx) }) { Text("📌 اختصار التركيز") }
+                        TextButton(onClick = { if (!com.alma.toolbox.Shortcuts.pinMode(ctx, "family", modeMin)) noPin(ctx) }) { Text("📌 اختصار العائلة") }
+                    }
+                }
+            }
+        }
         SectionCard(title = "🌙 وضع النوم") {
             SwitchRow("قفل التطبيقات في وقت النوم", d.sleepOn, "الهاتف والواتساب والمستثناة تبقى تعمل") { v -> AppRules.save(ctx, d.copy(sleepOn = v)); onChange() }
             if (d.sleepOn) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -54,6 +82,14 @@ fun RulesSection(version: Int, onChange: () -> Unit) {
             Button(onClick = { pick = true }, modifier = Modifier.fillMaxWidth()) { Text("+ قاعدة أو مؤقت لتطبيق") }
             SwitchRow("📊 تقرير أسبوعي يوم الجمعة", d.weekly, "مجموع الأسبوع ومقارنته بالأسبوع الماضي") { v -> AppRules.save(ctx, d.copy(weekly = v)); onChange() }
         }
+        SectionCard(title = "🔇 عند إغلاق تطبيق بقاعدة") {
+            SwitchRow("إيقاف صوته", d.muteOnClose, "توقف موسيقى يوتيوب والمشغلات عند انتهاء الوقت") { v -> AppRules.save(ctx, d.copy(muteOnClose = v)); onChange() }
+            SwitchRow("قطع النت عنه", d.netOnClose, "يتوقف أي بث أو تحميل في الخلفية حتى تنتهي القاعدة") { v -> AppRules.save(ctx, d.copy(netOnClose = v)); onChange() }
+            if (d.netOnClose && !com.alma.toolbox.data.DataGuard.vpnReady(ctx)) {
+                Text("قطع النت يحتاج موافقة VPN مرة واحدة (نفس طريقة «عداد النت»).", style = MaterialTheme.typography.bodySmall, color = Warn)
+                Button(onClick = { android.net.VpnService.prepare(ctx)?.let { vpn.launch(it) } }) { Text("منح الموافقة") }
+            }
+        }
     }
     if (pick) SingleAppPicker(onDismiss = { pick = false }) { pkg, name -> pick = false; edit = d.rules.firstOrNull { it.pkg == pkg } ?: AppRule(pkg, name) }
     edit?.let { r -> RuleDialog(r, onDismiss = { edit = null }, onDelete = { AppRules.remove(ctx, r.pkg); edit = null; onChange() }) { n, timer ->
@@ -65,6 +101,9 @@ fun RulesSection(version: Int, onChange: () -> Unit) {
         edit = null; onChange()
     } }
 }
+
+private fun noPin(ctx: android.content.Context) =
+    android.widget.Toast.makeText(ctx, "الشاشة الرئيسية (اللانشر) لا تدعم إضافة الاختصارات", android.widget.Toast.LENGTH_LONG).show()
 
 @Composable
 private fun RuleDialog(r: AppRule, onDismiss: () -> Unit, onDelete: () -> Unit, onSave: (AppRule, Int) -> Unit) {

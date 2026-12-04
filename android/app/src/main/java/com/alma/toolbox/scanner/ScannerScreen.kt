@@ -219,7 +219,7 @@ private fun PageThumb(f: File, i: Int, n: Int, onLeft: () -> Unit, onDelete: () 
 
 /** Drag the four corners onto the page's corners. */
 @Composable
-private fun CropStep(src: Bitmap, onRotate: () -> Unit, onDone: (List<PointF>) -> Unit) {
+internal fun CropStep(src: Bitmap, onRotate: () -> Unit, onDone: (List<PointF>) -> Unit) {
     val img = remember(src) { src.asImageBitmap() }
     // normalised corners: tl, tr, br, bl
     var corners by remember(src) { mutableStateOf(listOf(Offset(.08f, .08f), Offset(.92f, .08f), Offset(.92f, .92f), Offset(.08f, .92f))) }

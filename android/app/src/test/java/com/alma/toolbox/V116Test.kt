@@ -66,7 +66,7 @@ class V116Test {
     @Test fun weeklyReport() {
         val week = List(7) { 2 * 60 * M }
         assertTrue(AppRules.weeklyText(week, List(7) { 4 * 60 * M }).contains("أقل من الأسبوع الماضي بـ 50%"))
-        assertTrue(AppRules.weeklyText(week, emptyList()).startsWith("المجموع 14 س 0 د"))
+        assertTrue(AppRules.weeklyText(week, emptyList()).startsWith("المجموع 14 س ·"))
     }
 
     @Test fun expensesAndAlerts() {

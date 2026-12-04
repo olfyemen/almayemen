@@ -227,7 +227,7 @@ fun HomeScreen(nav: NavHostController) {
     }
 }
 
-object BuildConfigVersion { const val NAME = "1.16" }
+object BuildConfigVersion { const val NAME = "1.17" }
 
 @Composable
 fun CreditsCard() {

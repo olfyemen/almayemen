@@ -76,6 +76,7 @@ class ScreenTimeService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == "check") { enforce(); AppRules.scheduleNext(this) }
         baseAt = 0
         h.removeCallbacks(tick)
         if (screenOn) h.post(tick)
@@ -142,7 +143,8 @@ class ScreenTimeService : Service() {
                 if (fgNow !in system) {
                     val b = AppRules.reason(rd, rule, nowMin, nowT, today, usedApp)
                     // sleep mode spares the always-allowed apps (phone, WhatsApp…); a rule on an app applies to it
-                    ruleBlock = if (b == Block.SLEEP && fgNow in ScreenTime.alwaysAllowed(ctx)) null else b
+                    val b2 = if (b == null && AppRules.modeOn(rd)) AppRules.reason(rd, rule, nowMin, nowT, today, usedApp, fgNow in ScreenTime.distracting(ctx)) else b
+                    ruleBlock = if (b2 != null && b2.wholePhone && fgNow in ScreenTime.alwaysAllowed(ctx)) null else b2
                     if (rule != null && ruleBlock == null) AppRules.leftMs(rule, nowT, today, usedApp)?.let { left ->
                         val mark = if (left <= 60_000L) "1" else if (left <= 5 * 60_000L) "5" else null
                         if (mark != null && warnedRule.add("$today:${rule.pkg}:$mark:${rule.timerEnd}:${rule.extraMin}"))
@@ -153,6 +155,7 @@ class ScreenTimeService : Service() {
                     sleepWarned = today; showBubble("🌙 يبدأ وضع النوم بعد قليل")
                 }
             }
+            enforce()
             if (ruleBlock != null && fgNow != null && ScreenTime.hasOverlay(ctx)) {
                 showRuleLock(fgNow, rd.rules.firstOrNull { it.pkg == fgNow }?.name, ruleBlock)
             } else if (fast && ScreenTime.hasOverlay(ctx)) {
@@ -280,6 +283,8 @@ class ScreenTimeService : Service() {
         box.addView(label(b.emoji, 54f))
         box.addView(label(b.title, 24f, true))
         box.addView(label(when (b) {
+            Block.FOCUS -> "«$app» من المشتتات. ارجع له بعد انتهاء وضع التركيز."
+            Block.FAMILY -> "وقت العائلة الآن 💚 الهاتف متاح للمكالمات والواتساب فقط."
             Block.SLEEP -> "وضع النوم يعمل الآن. «$app» مغلق حتى الصباح. تصبح على خير 🌙"
             Block.WINDOW -> "«$app» مسموح فقط في الأوقات التي حددتها."
             Block.LIMIT -> "استخدمت «$app» الوقت المحدد له اليوم."
@@ -287,8 +292,43 @@ class ScreenTimeService : Service() {
         }, 15f))
         box.addView(button("إغلاق التطبيق", true) { goHome(pkg) })
         if (b == Block.LIMIT) box.addView(button("+15 دقيقة لهذا التطبيق", false) { AppRules.addExtra(ctx, pkg, 15); hideLock() })
+        if (b == Block.FOCUS || b == Block.FAMILY) box.addView(button("إنهاء ${if (b == Block.FOCUS) "وضع التركيز" else "وقت العائلة"}", false) { AppRules.endMode(ctx); hideLock() })
         box.addView(label("الهاتف والواتساب والتطبيقات المستثناة تعمل دائماً.", 12f))
         runCatching { wm.addView(box, params(true)); lockView = box; lockKind = kind }
+    }
+
+    // ---- what the rules have closed: sound, process, internet ----
+    private var closedApps = emptySet<String>()
+    private var closedWhole = false
+
+    private fun enforce() {
+        val ctx = this
+        val rd = AppRules.load(ctx)
+        val now = System.currentTimeMillis()
+        val today = java.time.LocalDate.now().toString()
+        val nowMin = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+        if (rd.rules.any { it.limitMin > 0 } && now - appUseAt > 60_000L && ScreenTime.hasUsage(ctx)) {
+            appUse = ScreenTime.day(ctx, java.time.LocalDate.now()).apps; appUseAt = now
+        }
+        val (apps, whole) = if (AppRules.active(rd, now)) AppRules.closedNow(rd, nowMin, now, today, appUse, ScreenTime.distracting(ctx)) else emptySet<String>() to false
+        val newly = apps - closedApps
+        if ((newly.isNotEmpty() || (whole && !closedWhole)) && rd.muteOnClose) pauseOthersAudio()
+        newly.forEach { p -> runCatching { getSystemService(android.app.ActivityManager::class.java).killBackgroundProcesses(p) } }
+        closedApps = apps; closedWhole = whole
+        val net = rd.netOnClose && com.alma.toolbox.data.DataGuard.vpnReady(ctx)
+        if (com.alma.toolbox.data.DataGuard.setRuleNet(ctx, if (net) apps else emptySet(), net && whole)) runCatching { com.alma.toolbox.data.DataGuard.reload(ctx) }
+    }
+
+    /** Taking the audio focus makes YouTube, music and most players pause (they treat it as «another app started playing»). */
+    private fun pauseOthersAudio() {
+        runCatching {
+            val am = getSystemService(android.media.AudioManager::class.java)
+            val req = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build()).build()
+            am.requestAudioFocus(req)
+            h.postDelayed({ runCatching { am.abandonAudioFocusRequest(req) } }, 1500)
+        }
     }
 
     /** Home, then close the app's process once it is in the background. */

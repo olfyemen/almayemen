@@ -25,6 +25,7 @@ class AlarmReceiver : BroadcastReceiver() {
             "occasions" -> com.alma.toolbox.daily.Occasions.check(ctx)
             "backup" -> Thread { com.alma.toolbox.core.Backup.runAuto(ctx) }.start()
             "ledgerremind" -> com.alma.toolbox.ledger.LedgerRemind.fire(ctx)
+            "rulecheck" -> { com.alma.toolbox.screentime.ScreenTime.check(ctx); com.alma.toolbox.screentime.AppRules.scheduleNext(ctx) }
             "stweekly" -> Thread { com.alma.toolbox.screentime.AppRules.fireWeekly(ctx) }.start()
             "ledgerdue" -> com.alma.toolbox.ledger.LedgerDue.fire(ctx)
             "datacap" -> Thread { com.alma.toolbox.data.DataGuard.checkCap(ctx) }.start()

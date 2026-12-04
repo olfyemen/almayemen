@@ -322,7 +322,7 @@ private fun CameraView(
         color = Color.White, fontSize = 13.sp)
 
 @Composable
-private fun LooksStrip(s: CamSettings, set: (CamSettings) -> Unit) {
+internal fun LooksStrip(s: CamSettings, set: (CamSettings) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Looks.all.forEach { l ->
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { set(s.copy(look = l.id)) }) {
@@ -349,7 +349,7 @@ private fun sampleBitmap(): Bitmap = sample ?: Bitmap.createBitmap(48, 48, Bitma
 }
 
 @Composable
-private fun AdjustPanel(s: CamSettings, set: (CamSettings) -> Unit, modifier: Modifier = Modifier) {
+internal fun AdjustPanel(s: CamSettings, set: (CamSettings) -> Unit, modifier: Modifier = Modifier) {
     val a = s.adjust
     Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         @Composable fun row(label: String, v: Float, range: ClosedFloatingPointRange<Float>, f: (Float) -> Adjust) = Row(verticalAlignment = Alignment.CenterVertically) {
@@ -365,7 +365,7 @@ private fun AdjustPanel(s: CamSettings, set: (CamSettings) -> Unit, modifier: Mo
     }
 }
 
-@Composable private fun VignetteLayer(v: Float) {
+@Composable internal fun VignetteLayer(v: Float) {
     if (v <= 0.01f) return
     Canvas(Modifier.fillMaxSize()) {
         val r = sqrt(size.width * size.width + size.height * size.height) / 2
@@ -373,7 +373,7 @@ private fun AdjustPanel(s: CamSettings, set: (CamSettings) -> Unit, modifier: Mo
     }
 }
 
-@Composable private fun GridLayer() = Canvas(Modifier.fillMaxSize()) {
+@Composable internal fun GridLayer() = Canvas(Modifier.fillMaxSize()) {
     val c = Color.White.copy(alpha = .45f)
     for (i in 1..2) {
         drawLine(c, Offset(size.width * i / 3, 0f), Offset(size.width * i / 3, size.height), 2f)
@@ -389,7 +389,7 @@ private fun AdjustPanel(s: CamSettings, set: (CamSettings) -> Unit, modifier: Mo
 
 /** Draws the stamps exactly as they will be on the photo, and lets you drag them. */
 @Composable
-private fun StampsLayer(s: CamSettings, location: String, set: (CamSettings) -> Unit, square: Boolean, onTapStamp: () -> Unit, modifier: Modifier) {
+internal fun StampsLayer(s: CamSettings, location: String, set: (CamSettings) -> Unit, square: Boolean, onTapStamp: () -> Unit, modifier: Modifier) {
     val ctx = LocalContext.current
     var bounds by remember { mutableStateOf<Map<Long, RectF>>(emptyMap()) }
     var area by remember { mutableStateOf(RectF()) }
@@ -487,7 +487,7 @@ private fun PhotoEditor(src: Bitmap, s: CamSettings, location: String, set: (Cam
 
 // ======================= stamps & templates =======================
 @Composable
-private fun StampsDialog(s: CamSettings, set: (CamSettings) -> Unit, onDismiss: () -> Unit) {
+internal fun StampsDialog(s: CamSettings, set: (CamSettings) -> Unit, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     var tplName by remember { mutableStateOf("") }
     var logoFor by remember { mutableStateOf<Long?>(null) }

@@ -149,19 +149,37 @@ object DataGuard {
         val internet = if (cap || mode == DataMode.ULTRA || mode == DataMode.BG) internetApps(ctx).map { it.first }.toSet() else emptySet()
         val heavy = if (mode == DataMode.MEDIUM && hasUsageAccess(ctx)) usage(ctx).filter { it.today >= HEAVY_BYTES }.map { it.pkg }.toSet() else emptySet()
         val wa = waOff(ctx)
-        return blockedSet(mode, screenOn, userBlocked(ctx), whitelist(ctx) + ctx.packageName, internet, heavy,
-            wa, if (wa) installedWhatsApp(ctx) else emptySet(), cap)
+        val own = if (enabled(ctx)) blockedSet(mode, screenOn, userBlocked(ctx), whitelist(ctx) + ctx.packageName, internet, heavy,
+            wa, if (wa) installedWhatsApp(ctx) else emptySet(), cap) else emptySet()
+        // rules from «وقت الاستخدام»: their closed apps, or everything but the always-allowed (sleep / family time)
+        val rules = ruleApps(ctx) + if (ruleWhole(ctx))
+            (if (internet.isNotEmpty()) internet else internetApps(ctx).map { it.first }.toSet()) - com.alma.toolbox.screentime.ScreenTime.alwaysAllowed(ctx)
+        else emptySet()
+        return own + (rules - ctx.packageName)
     }
 
-    /** Starts or reloads the VPN service (only when enabled). */
+    // ---------- internet cut by «وقت الاستخدام» rules ----------
+    fun ruleApps(ctx: Context): Set<String> = prefs(ctx).getStringSet("rule_apps", emptySet())?.toSet() ?: emptySet()
+    fun ruleWhole(ctx: Context) = prefs(ctx).getBoolean("rule_whole", false)
+    fun ruleNetActive(ctx: Context) = ruleApps(ctx).isNotEmpty() || ruleWhole(ctx)
+    /** Sets what the rules cut off. Returns true when it changed. */
+    fun setRuleNet(ctx: Context, apps: Set<String>, whole: Boolean): Boolean {
+        if (apps == ruleApps(ctx) && whole == ruleWhole(ctx)) return false
+        prefs(ctx).edit().putStringSet("rule_apps", apps).putBoolean("rule_whole", whole).apply()
+        return true
+    }
+    fun vpnReady(ctx: Context) = runCatching { android.net.VpnService.prepare(ctx) == null }.getOrDefault(false)
+
+    /** Starts or reloads the VPN service (when the user's blocking is on, or a rule cuts something off). */
     fun reload(ctx: Context) {
-        if (!enabled(ctx)) return
-        ctx.startService(Intent(ctx, DataGuardService::class.java))
+        val need = enabled(ctx) || (ruleNetActive(ctx) && vpnReady(ctx))
+        val i = Intent(ctx, DataGuardService::class.java)
+        if (need) ctx.startService(i) else runCatching { ctx.startService(i.setAction("quiet_stop")) }
     }
 
     fun stop(ctx: Context) {
         setEnabled(ctx, false); setWaOff(ctx, false)
-        ctx.startService(Intent(ctx, DataGuardService::class.java).setAction("stop"))
+        reload(ctx) // keeps running only for what «وقت الاستخدام» rules still cut off
     }
 
     // ---------- monthly mobile-data cap ----------

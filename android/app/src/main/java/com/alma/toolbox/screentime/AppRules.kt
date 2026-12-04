@@ -37,10 +37,19 @@ data class RulesData(
     val sleepFrom: Int = 23 * 60,
     val sleepTo: Int = 6 * 60,
     val weekly: Boolean = true,
+    /** quick mode: "focus" (distracting apps) | "family" (everything but the allowed) | "" */
+    val mode: String = "",
+    val modeEnd: Long = 0,
+    /** when a rule closes an app: pause its sound, and cut its internet (needs the VPN consent) */
+    val muteOnClose: Boolean = true,
+    val netOnClose: Boolean = true,
 )
 
 enum class Block(val emoji: String, val title: String) {
-    SLEEP("🌙", "وقت النوم"), WINDOW("🕘", "خارج الوقت المسموح"), LIMIT("⏱", "انتهى حد اليوم"), TIMER("⏳", "انتهى المؤقت")
+    SLEEP("🌙", "وقت النوم"), WINDOW("🕘", "خارج الوقت المسموح"), LIMIT("⏱", "انتهى حد اليوم"), TIMER("⏳", "انتهى المؤقت"),
+    FOCUS("🎯", "وضع التركيز"), FAMILY("👨‍👩‍👧", "وقت العائلة");
+    /** blocks every app except the always-allowed ones, not just one app */
+    val wholePhone get() = this == SLEEP || this == FAMILY
 }
 
 object AppRules {
@@ -48,14 +57,23 @@ object AppRules {
     fun load(ctx: Context): RulesData = runCatching { AppJson.decodeFromString(RulesData.serializer(), prefs(ctx).getString("data", null)!!) }.getOrDefault(RulesData())
     fun save(ctx: Context, d: RulesData) {
         prefs(ctx).edit().putString("data", AppJson.encodeToString(RulesData.serializer(), d)).apply()
-        ScreenTime.sync(ctx); scheduleWeekly(ctx)
+        ScreenTime.sync(ctx); scheduleWeekly(ctx); scheduleNext(ctx)
+        ScreenTime.check(ctx)
     }
     fun update(ctx: Context, f: (RulesData) -> RulesData) = save(ctx, f(load(ctx)))
     fun upsert(ctx: Context, r: AppRule) = update(ctx) { d -> d.copy(rules = d.rules.filter { it.pkg != r.pkg } + r) }
     fun remove(ctx: Context, pkg: String) = update(ctx) { d -> d.copy(rules = d.rules.filter { it.pkg != pkg }) }
 
     /** Anything that needs the watcher running. */
-    fun active(d: RulesData) = d.sleepOn || d.rules.any { it.limitMin > 0 || it.fromMin >= 0 || it.timerEnd > 0 }
+    fun active(d: RulesData, now: Long = System.currentTimeMillis()) =
+        d.sleepOn || modeOn(d, now) || d.rules.any { it.limitMin > 0 || it.fromMin >= 0 || it.timerEnd > 0 }
+
+    fun modeOn(d: RulesData, now: Long = System.currentTimeMillis()) = d.mode.isNotEmpty() && now < d.modeEnd
+
+    fun startMode(ctx: Context, kind: String, minutes: Int) =
+        update(ctx) { it.copy(mode = kind, modeEnd = System.currentTimeMillis() + minutes * 60_000L) }
+    fun endMode(ctx: Context) = update(ctx) { it.copy(mode = "", modeEnd = 0) }
+    fun modeName(kind: String) = if (kind == "family") "👨‍👩‍👧 وقت العائلة" else "🎯 وضع التركيز"
 
     /** Pure: is [now] (minutes of the day) inside [from, to)? Works across midnight (23:00 → 06:00). */
     fun inWindow(now: Int, from: Int, to: Int): Boolean = when {
@@ -66,9 +84,16 @@ object AppRules {
 
     fun extraToday(r: AppRule, today: String) = if (r.extraDay == today) r.extraMin else 0
 
-    /** Pure: why [r]'s app must be closed now, or null. [usedMs] = its use today. */
-    fun reason(d: RulesData, r: AppRule?, nowMin: Int, nowMs: Long, today: String, usedMs: Long): Block? {
+    /**
+     * Pure: why an app must be closed now, or null. [usedMs] = its use today, [r] its rule (if any),
+     * [distracting] = is it on the user's distracting list (for the focus mode).
+     */
+    fun reason(d: RulesData, r: AppRule?, nowMin: Int, nowMs: Long, today: String, usedMs: Long, distracting: Boolean = false): Block? {
         if (d.sleepOn && inWindow(nowMin, d.sleepFrom, d.sleepTo)) return Block.SLEEP
+        if (modeOn(d, nowMs)) {
+            if (d.mode == "family") return Block.FAMILY
+            if (d.mode == "focus" && distracting) return Block.FOCUS
+        }
         if (r == null) return null
         if (r.timerEnd > 0 && r.timerDay == today && nowMs >= r.timerEnd) return Block.TIMER
         if (r.fromMin >= 0 && r.toMin >= 0 && r.fromMin != r.toMin && !inWindow(nowMin, r.fromMin, r.toMin)) return Block.WINDOW
@@ -81,6 +106,39 @@ object AppRules {
         val t = if (r.timerEnd > 0 && r.timerDay == today && nowMs < r.timerEnd) r.timerEnd - nowMs else null
         val l = if (r.limitMin > 0) (r.limitMin + extraToday(r, today)) * 60_000L - usedMs else null
         return listOfNotNull(t, l).filter { it > 0 }.minOrNull()
+    }
+
+    /**
+     * Pure: what to cut off right now. Returns the apps closed by their own rules, and whether the
+     * whole phone is closed (sleep / family time) so the caller blocks every app but the allowed ones.
+     */
+    fun closedNow(d: RulesData, nowMin: Int, nowMs: Long, today: String, use: Map<String, Long>, distracting: Set<String>): Pair<Set<String>, Boolean> {
+        val whole = (d.sleepOn && inWindow(nowMin, d.sleepFrom, d.sleepTo)) || (modeOn(d, nowMs) && d.mode == "family")
+        val apps = d.rules.filter { reason(d.copy(sleepOn = false, mode = ""), it, nowMin, nowMs, today, use[it.pkg] ?: 0L) != null }.map { it.pkg }.toSet() +
+            (if (modeOn(d, nowMs) && d.mode == "focus") distracting else emptySet())
+        return apps to whole
+    }
+
+    /** Pure: the next moment something may change (a timer ends, a window or sleep starts/ends, a mode ends), or null. */
+    fun nextChange(d: RulesData, now: java.time.LocalDateTime): Long? {
+        val zone = ZoneId.systemDefault()
+        val nowMs = now.atZone(zone).toInstant().toEpochMilli()
+        fun at(min: Int): Long { var t = now.toLocalDate().atTime(min / 60, min % 60); if (!t.isAfter(now)) t = t.plusDays(1); return t.atZone(zone).toInstant().toEpochMilli() }
+        val times = mutableListOf<Long>()
+        if (d.sleepOn) { times += at(d.sleepFrom); times += at(d.sleepTo) }
+        if (d.modeEnd > nowMs) times += d.modeEnd
+        d.rules.forEach { r ->
+            if (r.timerEnd > nowMs) times += r.timerEnd
+            if (r.fromMin >= 0 && r.toMin >= 0 && r.fromMin != r.toMin) { times += at(r.fromMin); times += at(r.toMin) }
+            if (r.timerEnd > 0 || r.limitMin > 0) times += at(0) // a new day lifts timers and limits
+        }
+        return times.minOrNull()
+    }
+
+    fun scheduleNext(ctx: Context) {
+        val n = nextChange(load(ctx), LocalDateTime.now())
+        if (n == null) com.alma.toolbox.core.Alarms.cancel(ctx, "alma://rulecheck/0")
+        else com.alma.toolbox.core.Alarms.set(ctx, "alma://rulecheck/0", n + 1000)
     }
 
     fun startTimer(ctx: Context, pkg: String, name: String, minutes: Int) {
