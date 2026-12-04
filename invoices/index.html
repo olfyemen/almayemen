@@ -6,11 +6,18 @@
 <meta name="theme-color" content="#f4f6fb">
 <meta name="author" content="م/ماهر العلفي">
 <meta name="description" content="ماسح الفواتير اليدوية — يقرأ رقم الفاتورة الأحمر والمبلغ المكتوب باليد، عدة فواتير في الصورة الواحدة">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../alma/icon-192.png">
+<link rel="apple-touch-icon" href="../alma/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ماسح الفواتير">
 <title>ماسح الفواتير</title>
 <style>
 :root{
   --bg:#f4f6fb; --panel:#ffffff; --line:#e7eaf3; --text:#1e2240; --muted:#7a809e;
   --accent:#6c5ce7; --soft:#f1efff; --danger:#e5484d; --ok:#16a34a; --warn:#d97706; --red:#d62828;
+  --new:#2563eb; --new-soft:#e6efff; --paid:#15803d; --paid-soft:#e3f6ea;
   --shadow:0 10px 30px rgba(40,44,90,.08);
   --font:"IBM Plex Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif;
 }
@@ -18,6 +25,7 @@
   :root:not([data-theme="light"]){
     --bg:#12142a; --panel:#1b1e3a; --line:#2c3058; --text:#e8eaff; --muted:#9aa0c8;
     --soft:#262a52; --shadow:0 10px 30px rgba(0,0,0,.3);
+    --new:#7aa7ff; --new-soft:#1d2b52; --paid:#4ade80; --paid-soft:#173a2a;
   }
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -121,6 +129,28 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 #torch.on{background:#ffd43b;color:#000}
 .sc-err{padding:24px;text-align:center;line-height:1.9}
 
+/* ---------- نوع الإدخال ---------- */
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.kind{border:2px solid var(--line);background:var(--panel);border-radius:14px;padding:12px 10px;font-weight:600;font-size:16px;line-height:1.4}
+.kind small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.kind.on{color:var(--text)}
+.kind[data-kind="new"].on,.kind[data-rvkind="new"].on{border-color:var(--new);background:var(--new-soft)}
+.kind[data-kind="paid"].on,.kind[data-rvkind="paid"].on{border-color:var(--paid);background:var(--paid-soft)}
+.kb{font-size:12px;padding:2px 10px;border-radius:99px;white-space:nowrap;border:0;font-weight:600;cursor:pointer}
+.k-new{background:var(--new-soft);color:var(--new)}
+.k-paid{background:var(--paid-soft);color:var(--paid)}
+.stat.s-new{background:var(--new-soft)} .stat.s-paid{background:var(--paid-soft)}
+.stat em{font-style:normal;font-size:13px;color:var(--muted);display:block;font-variant-numeric:tabular-nums}
+.netbar{background:#1e2240;color:#fff;border-radius:12px;padding:10px 14px;font-size:14px}
+.netbar.hidden{display:none}
+#scanner .kinds{margin:0;flex:1;max-width:360px}
+#scanner .kind{background:rgba(255,255,255,.12);color:#fff;border-color:transparent;padding:6px 8px;font-size:14px}
+#scanner .kind small{color:rgba(255,255,255,.7)}
+#scanner .kind[data-kind="new"].on{background:var(--new);border-color:var(--new)}
+#scanner .kind[data-kind="paid"].on{background:var(--paid);border-color:var(--paid)}
+#scanner.paid .guide{border-color:#4ade80}
+#rvKind{margin:0}
+#rvKind .kind{padding:6px;font-size:14px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:10px}
 .hidden{display:none!important}
 .print-only{display:none}
@@ -142,6 +172,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px}
   <p>صوّر حتى 4 فواتير في اللقطة الواحدة، فيقرأ رقم كل فاتورة (الأحمر) ومبلغها المكتوب باليد، ويجمعها في جدول جاهز لـ Excel.</p>
   <p class="print-only" id="printDate"></p>
 </header>
+<div id="netBar" class="netbar no-print hidden"></div>
+<button id="installBtn" class="no-print hidden" style="align-self:flex-start">⬇ ثبّت الماسح كتطبيق على الجوال (يشتغل بدون إنترنت)</button>
 
 <section class="card no-print">
   <h2>١. الإعدادات</h2>
@@ -181,6 +213,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px}
 
 <section class="card no-print">
   <h2>٢. المسح</h2>
+  <label>نوع الفواتير اللي بتصوّرها</label>
+  <div class="kinds" role="radiogroup" aria-label="نوع الإدخال">
+    <button class="kind" data-kind="new" role="radio">🆕 فاتورة جديدة<small>فاتورة صادرة لم تُستلم فلوسها</small></button>
+    <button class="kind" data-kind="paid" role="radio">💰 فاتورة مستلمة<small>تم استلام فلوسها</small></button>
+  </div>
   <div class="two">
     <button id="scanBtn" class="primary big">📷 افتح الماسح<br><small style="font-weight:400;font-size:13px">صوّر 4 فواتير في كل لقطة</small></button>
     <div id="drop" class="drop" tabindex="0">
@@ -203,10 +240,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px}
 <section class="card">
   <div class="stats">
     <div class="stat no-print"><small>الصور</small><b id="sPhotos">0</b></div>
-    <div class="stat"><small>عدد الفواتير</small><b id="sCount">0</b></div>
+    <div class="stat s-new"><small>🆕 فواتير جديدة</small><b id="sNew">0</b><em id="sNewSum"></em></div>
+    <div class="stat s-paid"><small>💰 فواتير مستلمة</small><b id="sPaid">0</b><em id="sPaidSum"></em></div>
     <div class="stat no-print"><small>تحتاج مراجعة</small><b id="sLow">0</b></div>
-    <div class="stat"><small>من رقم – إلى رقم</small><b id="sRange">—</b></div>
-    <div class="stat"><small>الإجمالي</small><b id="sTotal">0</b></div>
+    <div class="stat"><small>أرقام الجديدة: من – إلى</small><b id="sRange">—</b></div>
   </div>
 </section>
 
@@ -215,6 +252,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px}
     <h2 style="margin:0">٣. النتائج <small style="color:var(--muted);font-weight:400;font-size:13px">(يمكنك تعديل أي خانة)</small></h2>
     <div class="actions">
       <button id="fAll" class="sm on">الكل</button>
+      <button id="fNew" class="sm">🆕 الجديدة</button>
+      <button id="fPaid" class="sm">💰 المستلمة</button>
       <button id="fLow" class="sm">تحتاج مراجعة</button>
       <button id="reviewBtn" class="sm">🔍 مراجعة سريعة</button>
       <button id="sort" class="sm">ترتيب حسب الرقم</button>
@@ -229,7 +268,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px}
   <div class="tbl-wrap">
     <table>
       <thead><tr>
-        <th>#</th><th>الفاتورة</th><th>رقم الفاتورة</th><th>المبلغ</th>
+        <th>#</th><th>الفاتورة</th><th>رقم الفاتورة</th><th>المبلغ</th><th>النوع</th>
         <th class="extra">التاريخ</th><th class="extra">العميل</th>
         <th class="no-print">الحالة</th><th class="no-print">ملاحظة</th><th></th>
       </tr></thead>
@@ -246,6 +285,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px}
 <div id="scanner" class="hidden">
   <div class="sc-top">
     <button id="scClose">✕ إنهاء</button>
+    <div class="kinds">
+      <button class="kind" data-kind="new">🆕 جديدة</button>
+      <button class="kind" data-kind="paid">💰 مستلمة</button>
+    </div>
     <select id="scPer" aria-label="عدد الفواتير في اللقطة">
       <option value="4">4 فواتير</option>
       <option value="2">فاتورتان</option>
@@ -278,6 +321,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px}
         <button class="sm" id="rvClose">✕ إغلاق</button>
       </div>
       <div id="rvNote" class="hint"></div>
+      <div class="kinds" id="rvKind">
+        <button class="kind" data-rvkind="new">🆕 جديدة</button>
+        <button class="kind" data-rvkind="paid">💰 مستلمة</button>
+      </div>
       <div><label for="rvNum">رقم الفاتورة</label><input id="rvNum" class="num" type="text" inputmode="numeric"></div>
       <div><label for="rvAmt">المبلغ</label><input id="rvAmt" type="text" inputmode="decimal"></div>
       <div class="rv-extra"><label for="rvDate">التاريخ</label><input id="rvDate" type="text"></div>
@@ -308,6 +355,9 @@ const THUMB_SIDE = 900;
 let photos = [];   // {id, name, b64, w, h, status:'wait'|'run'|'done'|'err', note, per, order}
 let rows = [];     // {id, photoId, idx, num, amount, date, customer, conf, note, box, thumb, status:'ok'|'low'}
 let paused = false, active = 0, nextId = 1, filter = 'all', sortByNum = false;
+// نوع الإدخال: new = فاتورة جديدة، paid = فاتورة مستلمة (تم استلام فلوسها)
+const KIND = {new: {icon: '🆕', name: 'جديدة', long: 'فاتورة جديدة'}, paid: {icon: '💰', name: 'مستلمة', long: 'فاتورة مستلمة'}};
+let kind = 'new';
 
 // ---------- persistence (IndexedDB) ----------
 const db = (() => {
@@ -389,6 +439,20 @@ $('model').value = store.get('inv_model') || 'claude-sonnet-5-5';
 $('cur').value = store.get('inv_cur') || 'ريال';
 $('per').value = store.get('inv_per') || '4';
 $('extras').checked = store.get('inv_extras') === '1';
+function setKind(k){
+  kind = KIND[k] ? k : 'new';
+  store.set('inv_kind', kind);
+  document.querySelectorAll('.kind[data-kind]').forEach(b => {
+    b.classList.toggle('on', b.dataset.kind === kind);
+    b.setAttribute('aria-checked', b.dataset.kind === kind);
+  });
+  $('scanner').classList.toggle('paid', kind === 'paid');
+}
+document.querySelectorAll('.kind[data-kind]').forEach(b => b.addEventListener('click', () => {
+  setKind(b.dataset.kind);
+  if (!$('scanner').classList.contains('hidden')) toast(KIND[kind].icon + ' اللقطات القادمة: ' + KIND[kind].long);
+}));
+setKind(store.get('inv_kind') || 'new');
 const applyExtras = () => {
   document.body.classList.toggle('extras', $('extras').checked);
   document.querySelectorAll('.rv-extra').forEach(e => e.classList.toggle('hidden', !$('extras').checked));
@@ -415,8 +479,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const photoSrc = p => p && p.b64 ? 'data:image/jpeg;base64,' + p.b64 : '';
 const photoOf = r => photos.find(p => p.id === r.photoId);
 const photoNo = p => photos.indexOf(p) + 1;
-const dupMap = () => { const m = {}; rows.forEach(r => { if (r.num) m[r.num] = (m[r.num] || 0) + 1; }); return m; };
-const flagged = (r, dup = dupMap()) => r.status === 'low' || (r.num && dup[r.num] > 1);
+// التكرار يُحسب داخل نفس النوع: نفس الرقم كـ«جديدة» و«مستلمة» ليس تكراراً
+const dkey = r => (r.kind || 'new') + '|' + r.num;
+const dupMap = () => { const m = {}; rows.forEach(r => { if (r.num) m[dkey(r)] = (m[dkey(r)] || 0) + 1; }); return m; };
+const isDup = (r, dup = dupMap()) => !!r.num && dup[dkey(r)] > 1;
+const flagged = (r, dup = dupMap()) => r.status === 'low' || isDup(r, dup);
+const sumOf = list => list.reduce((s, r) => s + (parseAmount(r.amount) || 0), 0);
+const online = () => navigator.onLine !== false;
 
 function canvasToB64(c){ return c.toDataURL('image/jpeg', 0.88).split(',')[1]; }
 function scaleCanvas(src, sw, sh){
@@ -468,7 +537,7 @@ async function makeThumb(p, box){
 // ---------- adding photos ----------
 function newPhoto(name){
   paused = false;   // إضافة صور جديدة تعني متابعة القراءة
-  const p = {id: nextId++, name, b64: '', w: 0, h: 0, status: 'wait', note: '', per: +$('per').value, order: photos.length};
+  const p = {id: nextId++, name, b64: '', w: 0, h: 0, status: 'wait', note: '', per: +$('per').value, kind, order: photos.length};
   photos.push(p);
   return p;
 }
@@ -512,7 +581,6 @@ function toast(msg, ms = 2500){
 }
 
 async function openScanner(){
-  if (!$('key').value.trim()){ alert('أدخل مفتاح Claude API أولاً'); $('key').focus(); return; }
   if (!navigator.mediaDevices?.getUserMedia){
     // المتصفح لا يسمح بالكاميرا المباشرة (مثلاً ملف مفتوح بدون https): نستخدم كاميرا الجوال العادية
     $('cam').click(); return;
@@ -521,7 +589,9 @@ async function openScanner(){
   document.body.style.overflow = 'hidden';
   sessionShots = 0; sessionStartRows = rows.length;
   $('scShots').textContent = '0'; $('scInv').textContent = '';
-  toast('رتّب الفواتير داخل الإطار ثم اضغط زر التصوير', 4000);
+  toast(!$('key').value.trim() ? '⚠ لم تُدخل مفتاح Claude بعد: الصور تنحفظ وتنقرأ بعد إدخاله'
+        : !online() ? '📴 بدون إنترنت: صوّر عادي، الصور تنحفظ وتنقرأ لما يرجع الاتصال'
+        : KIND[kind].icon + ' ' + KIND[kind].long + ' — رتّب الفواتير داخل الإطار ثم اضغط زر التصوير', 4500);
   try {
     stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
@@ -577,7 +647,9 @@ async function capture(){
   p.b64 = canvasToB64(c); p.w = c.width; p.h = c.height;
   sessionShots++;
   $('scShots').textContent = sessionShots;
-  toast('✓ تم التصوير — جارٍ القراءة… رتّب الفواتير التالية');
+  toast(online() && $('key').value.trim()
+    ? '✓ ' + KIND[p.kind].icon + ' تم التصوير — جارٍ القراءة… رتّب الفواتير التالية'
+    : '✓ ' + KIND[p.kind].icon + ' محفوظة — بتنقرأ لما يرجع الإنترنت');
   save(p); render(); pump();
 }
 $('scanBtn').addEventListener('click', openScanner);
@@ -640,7 +712,9 @@ const SCHEMA = {
   }
 };
 
+class OfflineError extends Error {}
 async function callClaude(p){
+  if (!online()) throw new OfflineError('offline');
   const body = {
     model: $('model').value,
     max_tokens: 16000,
@@ -664,7 +738,8 @@ async function callClaude(p){
         body: JSON.stringify(body)
       });
     } catch {
-      await sleep(2000 * 2 ** attempt); continue;    // انقطاع مؤقت في الإنترنت
+      if (!online()) throw new OfflineError('offline');   // انقطع الإنترنت: الصورة ترجع للطابور
+      await sleep(2000 * 2 ** attempt); continue;         // انقطاع مؤقت
     }
     if (r.status === 429 || r.status === 529 || r.status >= 500){
       const ra = parseFloat(r.headers.get('retry-after'));
@@ -681,6 +756,7 @@ async function callClaude(p){
     try { return JSON.parse(txt).invoices || []; }
     catch { throw new Error('رد غير مفهوم من النموذج'); }
   }
+  if (!online()) throw new OfflineError('offline');
   throw new Error('تعذّر الاتصال أو الخادم مشغول، حاول لاحقاً');
 }
 
@@ -696,7 +772,7 @@ async function processPhoto(p){
     for (const inv of list){
       const amt = parseAmount(inv.amount);
       const r = {
-        id: nextId++, photoId: p.id, idx: i++,
+        id: nextId++, photoId: p.id, idx: i++, kind: p.kind || 'new',
         num: toLatin(inv.invoice_number || '').replace(/\s+/g, ''),
         amount: amt == null ? '' : String(amt),
         date: toLatin(inv.date || ''), customer: inv.customer || '',
@@ -713,6 +789,10 @@ async function processPhoto(p){
       toast(`لقطة ${photoNo(p)}: قُرئت ${list.length} ${list.length === 1 ? 'فاتورة' : 'فواتير'}` +
             (list.some(x => x.confidence === 'low') ? ' (بعضها يحتاج مراجعة)' : ''));
   } catch (e){
+    if (e instanceof OfflineError){
+      p.status = 'wait'; p.note = '';   // تنتظر عودة الإنترنت
+      save(p); render(); return;
+    }
     p.status = 'err'; p.note = e.message;
     if (!$('scanner').classList.contains('hidden')) toast('⚠ لقطة ' + photoNo(p) + ': ' + e.message, 4000);
   }
@@ -720,7 +800,7 @@ async function processPhoto(p){
 }
 
 function pump(){
-  if (paused || !$('key').value.trim()) { refresh(); return; }
+  if (paused || !$('key').value.trim() || !online()) { refresh(); return; }
   while (active < CONCURRENCY){
     const p = photos.find(x => x.status === 'wait' && x.b64);
     if (!p) break;
@@ -729,6 +809,8 @@ function pump(){
   }
   refresh();
 }
+addEventListener('online', () => pump());
+addEventListener('offline', () => refresh());
 $('pause').addEventListener('click', () => { paused = true; refresh(); });
 $('resume').addEventListener('click', () => {
   if (!$('key').value.trim()){ alert('أدخل مفتاح Claude API أولاً'); $('key').focus(); return; }
@@ -748,11 +830,15 @@ $('sort').addEventListener('click', () => {
 const setFilter = f => {
   filter = f;
   $('fAll').classList.toggle('on', f === 'all');
+  $('fNew').classList.toggle('on', f === 'new');
+  $('fPaid').classList.toggle('on', f === 'paid');
   $('fLow').classList.toggle('on', f === 'low');
   render();
 };
 $('fAll').addEventListener('click', () => setFilter('all'));
 $('fLow').addEventListener('click', () => setFilter('low'));
+$('fNew').addEventListener('click', () => setFilter('new'));
+$('fPaid').addEventListener('click', () => setFilter('paid'));
 
 // ---------- table ----------
 const P_STATUS = {wait: ['b-wait', 'بانتظار القراءة'], run: ['b-run', 'جارٍ القراءة…'], err: ['b-err', '✗ خطأ']};
@@ -784,19 +870,22 @@ function render(){
   const list = orderedRows();
   let html = list.map((r, i) => {
     if (filter === 'low' && !flagged(r, dup)) return '';
+    if ((filter === 'new' || filter === 'paid') && (r.kind || 'new') !== filter) return '';
     const p = photoOf(r);
     const [cls, label] = R_STATUS[r.status] || R_STATUS.low;
-    const isDup = r.num && dup[r.num] > 1;
+    const dupd = isDup(r, dup);
+    const k = r.kind || 'new';
     const inp = (k, extra = '') => `<input data-id="${r.id}" data-k="${k}" value="${esc(r[k])}" placeholder="—" ${extra}>`;
-    return `<tr class="${r.status === 'low' ? 'low' : ''} ${isDup ? 'dup' : ''}">
+    return `<tr class="${r.status === 'low' ? 'low' : ''} ${dupd ? 'dup' : ''}">
       <td>${i + 1}<div class="src">لقطة ${photoNo(p)}</div></td>
       <td>${r.thumb ? `<img src="${r.thumb}" data-zoom="${r.id}" alt="فاتورة" loading="lazy">` : '…'}</td>
       <td>${inp('num', 'class="num" inputmode="numeric"')}</td>
       <td>${inp('amount', 'inputmode="decimal"')}</td>
+      <td><button class="kb k-${k}" data-act="kind" data-id="${r.id}" title="اضغط للتبديل بين جديدة ومستلمة">${KIND[k].icon} ${KIND[k].name}</button></td>
       <td class="extra">${inp('date')}</td>
       <td class="extra">${inp('customer')}</td>
       <td class="no-print"><span class="badge ${cls}">${label}</span></td>
-      <td class="note no-print">${esc(r.note)}${isDup ? ' <b style="color:var(--danger)">رقم مكرر</b>' : ''}</td>
+      <td class="note no-print">${esc(r.note)}${dupd ? ' <b style="color:var(--danger)">رقم مكرر</b>' : ''}</td>
       <td style="white-space:nowrap">
         <button class="sm" data-act="review" data-id="${r.id}" title="مراجعة">🔍</button>
         <button class="sm" data-act="del" data-id="${r.id}" title="حذف السطر">✕</button>
@@ -805,11 +894,14 @@ function render(){
   }).join('');
 
   // صور لم تكتمل قراءتها أو فيها ملاحظة
-  html += photos.filter(p => p.status !== 'done' || p.note).map(p => {
+  html += photos.filter(p => (p.status !== 'done' || p.note) && !((filter === 'new' || filter === 'paid') && (p.kind || 'new') !== filter)).map(p => {
     const st = P_STATUS[p.status];
+    const pk = p.kind || 'new';
+    const waitNote = p.status === 'wait' && !online() ? 'بانتظار الإنترنت' : p.status === 'wait' && !$('key').value.trim() ? 'بانتظار مفتاح Claude' : '';
     return `<tr class="ph">
       <td colspan="2">📷 لقطة ${photoNo(p)}${p.b64 ? ` <img src="${photoSrc(p)}" data-pzoom="${p.id}" alt="" style="display:inline-block;vertical-align:middle;width:48px;height:36px;margin-right:6px">` : ''}</td>
-      <td colspan="2">${st ? `<span class="badge ${st[0]}">${st[1]}</span>` : '<span class="badge b-low">⚠ تنبيه</span>'}</td>
+      <td colspan="2">${st ? `<span class="badge ${st[0]}">${waitNote ? '📴 ' + waitNote : st[1]}</span>` : '<span class="badge b-low">⚠ تنبيه</span>'}</td>
+      <td><span class="kb k-${pk}">${KIND[pk].icon} ${KIND[pk].name}</span></td>
       <td class="extra"></td><td class="extra"></td>
       <td colspan="2" class="note">${esc(p.note)}</td>
       <td style="white-space:nowrap">
@@ -831,18 +923,24 @@ function refresh(){
   const done = photos.filter(p => p.status === 'done').length;
   const errs = photos.filter(p => p.status === 'err').length;
   const pending = photos.filter(p => p.status === 'wait').length;
-  const total = rows.reduce((s, r) => s + (parseAmount(r.amount) || 0), 0);
-  const ints = rows.map(r => r.num).filter(n => /^\d+$/.test(n)).map(Number);
-  const dup = dupMap();
+  const newRows = rows.filter(r => (r.kind || 'new') === 'new'), paidRows = rows.filter(r => r.kind === 'paid');
+  const ints = newRows.map(r => r.num).filter(n => /^\d+$/.test(n)).map(Number);
+  const dup = dupMap(), cur = ' ' + $('cur').value;
   $('sPhotos').textContent = photos.length;
-  $('sCount').textContent = rows.length;
+  $('sNew').textContent = newRows.length;
+  $('sNewSum').textContent = fmt(sumOf(newRows)) + cur;
+  $('sPaid').textContent = paidRows.length;
+  $('sPaidSum').textContent = fmt(sumOf(paidRows)) + cur;
   $('sLow').textContent = rows.filter(r => flagged(r, dup)).length + errs;
   $('sRange').textContent = ints.length ? Math.min(...ints) + ' – ' + Math.max(...ints) : '—';
-  $('sTotal').textContent = fmt(total) + ' ' + $('cur').value;
+  const waiting = photos.filter(p => p.status === 'wait').length;
+  $('netBar').classList.toggle('hidden', online());
+  $('netBar').textContent = '📴 بدون إنترنت — تقدر تصوّر عادي، والصور تنحفظ في الجوال وتنقرأ تلقائياً أول ما يرجع الاتصال' +
+    (waiting ? ` (${waiting} ${waiting === 1 ? 'صورة' : 'صور'} بالانتظار)` : '');
   $('bar').style.width = photos.length ? (done + errs) / photos.length * 100 + '%' : '0';
   $('empty').classList.toggle('hidden', photos.length > 0);
   $('pause').classList.toggle('hidden', paused || !(active || pending));
-  $('resume').classList.toggle('hidden', !(pending && (paused || !$('key').value.trim())));
+  $('resume').classList.toggle('hidden', !(pending && online() && (paused || !$('key').value.trim())));
   $('retryErr').classList.toggle('hidden', !errs);
   $('scInv').textContent = rows.length - sessionStartRows > 0 ? (rows.length - sessionStartRows) + ' فاتورة' : '';
   renderAlerts(dup);
@@ -850,16 +948,17 @@ function refresh(){
 
 function renderAlerts(dup){
   const out = [];
-  const dups = Object.keys(dup).filter(n => dup[n] > 1);
+  const dups = Object.keys(dup).filter(k => dup[k] > 1).map(k => { const [kd, n] = k.split('|'); return n + ' (' + KIND[kd].name + ')'; });
   if (dups.length) out.push(`<div class="bad">أرقام مكررة: ${dups.map(esc).join('، ')} — ربما صُوّرت الفاتورة مرتين.</div>`);
-  const ints = [...new Set(rows.map(r => r.num).filter(n => /^\d+$/.test(n)).map(Number))].sort((a, b) => a - b);
+  // التسلسل يُفحص للفواتير الجديدة فقط (المستلمة لا تأتي بالترتيب)
+  const ints = [...new Set(rows.filter(r => (r.kind || 'new') === 'new').map(r => r.num).filter(n => /^\d+$/.test(n)).map(Number))].sort((a, b) => a - b);
   if (ints.length >= 2 && !photos.some(p => p.status === 'wait' || p.status === 'run')){
     const lo = ints[0], hi = ints[ints.length - 1];
     if (hi - lo < 1000){
       const set = new Set(ints), missing = [];
       for (let n = lo; n <= hi; n++) if (!set.has(n)) missing.push(n);
       if (missing.length && missing.length <= 60)
-        out.push(`<div>أرقام ناقصة في التسلسل (${lo} – ${hi}): ${missing.join('، ')}</div>`);
+        out.push(`<div>أرقام ناقصة في تسلسل الفواتير الجديدة (${lo} – ${hi}): ${missing.join('، ')}</div>`);
     }
   }
   const noAmt = rows.filter(r => r.amount === '').length;
@@ -889,6 +988,11 @@ tbody.addEventListener('click', e => {
   const b = e.target.closest('button[data-act]');
   if (!b) return;
   const act = b.dataset.act;
+  if (act === 'kind'){
+    const r = rowById(b.dataset.id);
+    if (r){ r.kind = (r.kind || 'new') === 'new' ? 'paid' : 'new'; save(r); render(); }
+    return;
+  }
   if (act === 'del'){
     const r = rowById(b.dataset.id);
     if (r){ rows = rows.filter(x => x !== r); db.del('rows', r.id).catch(() => {}); render(); }
@@ -933,8 +1037,8 @@ function showReview(){
   $('rvFull').textContent = rvShowFull ? 'الفاتورة فقط' : 'الصورة كاملة';
   $('rvNum').value = r.num; $('rvAmt').value = r.amount;
   $('rvDate').value = r.date || ''; $('rvCust').value = r.customer || '';
-  const isDup = r.num && dupMap()[r.num] > 1;
-  $('rvNote').textContent = ['لقطة ' + photoNo(p), R_STATUS[r.status][1], r.note, isDup ? 'رقم مكرر' : ''].filter(Boolean).join(' · ');
+  document.querySelectorAll('[data-rvkind]').forEach(b => b.classList.toggle('on', b.dataset.rvkind === (r.kind || 'new')));
+  $('rvNote').textContent = ['لقطة ' + photoNo(p), R_STATUS[r.status][1], r.note, isDup(r) ? 'رقم مكرر' : ''].filter(Boolean).join(' · ');
 }
 function rvSave(){
   const r = rvRow;
@@ -978,6 +1082,10 @@ $('rvDel').addEventListener('click', () => {
   if (next){ rvRow = next; showReview(); } else $('review').close();
 });
 $('rvFull').addEventListener('click', () => { rvShowFull = !rvShowFull; showReview(); });
+document.querySelectorAll('[data-rvkind]').forEach(b => b.addEventListener('click', () => {
+  if (!rvRow) return;
+  rvSave(); rvRow.kind = b.dataset.rvkind; save(rvRow); showReview(); render();
+}));
 $('review').addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.tagName === 'INPUT'){ e.preventDefault(); $('rvOk').click(); }
 });
@@ -988,12 +1096,15 @@ const extrasOn = () => $('extras').checked;
 $('csv').addEventListener('click', () => {
   if (!rows.length) return;
   const ex = extrasOn();
-  const head = ['م', 'رقم الفاتورة', 'المبلغ', ...(ex ? ['التاريخ', 'العميل'] : []), 'رقم اللقطة', 'ملاحظة'];
+  const head = ['م', 'رقم الفاتورة', 'المبلغ', 'النوع', ...(ex ? ['التاريخ', 'العميل'] : []), 'رقم اللقطة', 'ملاحظة'];
   const list = orderedRows();
-  const data = list.map((r, i) => [i + 1, r.num, parseAmount(r.amount) ?? '', ...(ex ? [r.date, r.customer] : []), photoNo(photoOf(r)), r.note]);
-  const total = rows.reduce((s, r) => s + (parseAmount(r.amount) || 0), 0);
-  const totalRow = ['', 'الإجمالي', total, ...(ex ? ['', ''] : []), '', ''];
-  const lines = [head, ...data, totalRow].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+  const data = list.map((r, i) => [i + 1, r.num, parseAmount(r.amount) ?? '', KIND[r.kind || 'new'].long, ...(ex ? [r.date, r.customer] : []), photoNo(photoOf(r)), r.note]);
+  const blank = ex ? ['', ''] : [];
+  const totals = [
+    ['', 'إجمالي الفواتير الجديدة', sumOf(rows.filter(r => (r.kind || 'new') === 'new')), '', ...blank, '', ''],
+    ['', 'إجمالي الفواتير المستلمة', sumOf(rows.filter(r => r.kind === 'paid')), '', ...blank, '', '']
+  ];
+  const lines = [head, ...data, ...totals].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
   const blob = new Blob(['﻿' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -1004,14 +1115,16 @@ $('csv').addEventListener('click', () => {
 $('copy').addEventListener('click', async () => {
   if (!rows.length) return;
   const ex = extrasOn();
-  const text = [['رقم الفاتورة', 'المبلغ', ...(ex ? ['التاريخ', 'العميل'] : [])].join('\t'),
-    ...orderedRows().map(r => [r.num, parseAmount(r.amount) ?? '', ...(ex ? [r.date, r.customer] : [])].join('\t'))].join('\n');
+  const text = [['رقم الفاتورة', 'المبلغ', 'النوع', ...(ex ? ['التاريخ', 'العميل'] : [])].join('\t'),
+    ...orderedRows().map(r => [r.num, parseAmount(r.amount) ?? '', KIND[r.kind || 'new'].long, ...(ex ? [r.date, r.customer] : [])].join('\t'))].join('\n');
   try { await navigator.clipboard.writeText(text); $('copy').textContent = '✓ تم النسخ'; }
   catch { window.prompt('انسخ النص:', text); }
   setTimeout(() => $('copy').textContent = '📋 نسخ للصق في Excel', 1500);
 });
 $('print').addEventListener('click', () => {
-  $('printDate').textContent = 'تاريخ التقرير: ' + new Date().toLocaleDateString('ar') + ' · عدد الفواتير: ' + rows.length;
+  const nw = rows.filter(r => (r.kind || 'new') === 'new'), pd = rows.filter(r => r.kind === 'paid'), cur = ' ' + $('cur').value;
+  $('printDate').textContent = 'تاريخ التقرير: ' + new Date().toLocaleDateString('ar') +
+    ` · جديدة: ${nw.length} (${fmt(sumOf(nw))}${cur}) · مستلمة: ${pd.length} (${fmt(sumOf(pd))}${cur})`;
   if (filter !== 'all') setFilter('all');
   window.print();
 });
@@ -1020,12 +1133,25 @@ $('print').addEventListener('click', () => {
 db.all().then(({photos: ps, rows: rs}) => {
   if (!ps || !ps.length) return;
   photos = ps.sort((a, b) => (a.order ?? a.id) - (b.order ?? b.id)).map(p => ({...p, status: p.status === 'run' ? 'wait' : p.status}));
-  rows = rs || [];
+  rows = (rs || []).map(r => ({kind: 'new', ...r}));
+  photos.forEach(p => { p.kind = p.kind || 'new'; });
   nextId = Math.max(0, ...photos.map(p => p.id), ...rows.map(r => r.id)) + 1;
-  // لا نكمل قراءة الصور المعلّقة تلقائياً بعد إعادة الفتح؛ يضغط المستخدم «تابع»
-  if (photos.some(p => p.status === 'wait')) paused = true;
-  render();
+  // الصور اللي انصوّرت بدون إنترنت تنقرأ تلقائياً أول ما يتوفر الاتصال
+  render(); pump();
 }).catch(() => {});
+
+// ---------- تطبيق يعمل بدون إنترنت ----------
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('installBtn').classList.remove('hidden'); });
+$('installBtn').addEventListener('click', async () => {
+  if (!installEvt) return;
+  installEvt.prompt();
+  await installEvt.userChoice.catch(() => {});
+  installEvt = null; $('installBtn').classList.add('hidden');
+});
+addEventListener('appinstalled', () => $('installBtn').classList.add('hidden'));
 
 render();
 })();
