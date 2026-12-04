@@ -91,6 +91,11 @@
 
   footer{text-align:center;color:var(--muted);font-size:13px;padding:30px 16px 40px}
   mark{background:#ffe9a8;color:inherit;border-radius:3px;padding:0 2px}
+  .fig{background:#fbf4f8;border:1px solid var(--line);border-radius:12px;padding:12px 10px 8px;margin:12px 0 2px}
+  .fig svg{width:100%;height:auto;display:block}
+  .fig figcaption{font-size:12.5px;color:#8a7a80;text-align:center;margin-top:8px;line-height:1.5}
+  .leg{display:flex;flex-direction:column;gap:4px;font-size:13px;margin-top:10px;color:var(--ink)}
+  .leg i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-inline-start:6px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -125,6 +130,7 @@
       <a href="#newborn">🧸 المولود</a>
       <a href="#values">📊 قيم مرجعية</a>
       <a href="#vaccines">💉 التطعيمات</a>
+      <a href="#contra">💊 موانع الحمل</a>
       <a href="#glossary">📖 مصطلحات</a>
     </div>
   </div>
@@ -274,6 +280,22 @@
           <tr><td>الثالث</td><td>٢٨ – ٤٠+</td></tr>
         </table>
         <p style="font-size:13px;color:var(--muted)">الحمل الكامل: ٣٧–٤٢ أسبوعًا. قبل ٣٧ = مبتسر.</p>
+        <figure class="fig">
+          <svg viewBox="0 0 600 120" role="img" aria-label="الخط الزمني للحمل حسب الثلثيات">
+            <rect x="405" y="45" width="165" height="30" rx="15" fill="#f2d9e8"/>
+            <rect x="205" y="45" width="203" height="30" fill="#d7efe9"/>
+            <rect x="30" y="45" width="180" height="30" fill="#f6ebc9"/>
+            <rect x="30" y="45" width="30" height="30" rx="15" fill="#f6ebc9"/>
+            <text x="487" y="37" text-anchor="middle" font-size="15" fill="#a44a86">الثلث الأول</text>
+            <text x="306" y="37" text-anchor="middle" font-size="15" fill="#2a9d8f">الثاني</text>
+            <text x="120" y="37" text-anchor="middle" font-size="15" fill="#b8860b">الثالث</text>
+            <text x="570" y="96" text-anchor="middle" font-size="13" fill="#8a7a80">٠</text>
+            <text x="405" y="96" text-anchor="middle" font-size="13" fill="#8a7a80">١٢</text>
+            <text x="205" y="96" text-anchor="middle" font-size="13" fill="#8a7a80">٢٧</text>
+            <text x="35" y="96" text-anchor="start" font-size="13" fill="#8a7a80">٤٠ أسبوع</text>
+          </svg>
+          <figcaption>مراحل الحمل بالأسابيع — من اليمين (أسبوع ٠) إلى اليسار (٤٠).</figcaption>
+        </figure>
       </div>
       <div class="card" data-k="زيارات متابعة جدول مواعيد فحص روتيني">
         <h3><span class="dot"></span>جدول الزيارات المعتاد</h3>
@@ -312,6 +334,29 @@
           <li>تجنّب التدخين والكحول والأدوية دون وصف</li>
         </ul>
       </div>
+      <div class="card" data-k="ارتفاع قاع الرحم SFH سرة عانة اضلاع قياس عمر الحمل">
+        <h3><span class="dot"></span>ارتفاع قاع الرحم (SFH)</h3>
+        <p style="font-size:13.5px">تقريبيًا: بعد ٢٠ أسبوعًا يساوي ارتفاع القاع (بالسنتيمتر) عددَ الأسابيع ±٢.</p>
+        <figure class="fig">
+          <svg viewBox="0 0 400 290" role="img" aria-label="ارتفاع قاع الرحم حسب أسابيع الحمل">
+            <path d="M120 65 C 300 105, 300 225, 120 262" fill="#f6e8f1" stroke="#a44a86" stroke-width="2.5"/>
+            <line x1="120" y1="45" x2="120" y2="265" stroke="#c9b8bf" stroke-width="3"/>
+            <g stroke-width="2.5" stroke-dasharray="5 4">
+              <line x1="120" y1="105" x2="262" y2="105" stroke="#a44a86"/>
+              <line x1="120" y1="165" x2="285" y2="165" stroke="#2a9d8f"/>
+              <line x1="120" y1="235" x2="243" y2="235" stroke="#b8860b"/>
+            </g>
+            <circle cx="262" cy="105" r="6" fill="#a44a86"/>
+            <circle cx="285" cy="165" r="6" fill="#2a9d8f"/>
+            <circle cx="243" cy="235" r="6" fill="#b8860b"/>
+          </svg>
+          <div class="leg">
+            <span><i style="background:#a44a86"></i>٣٦ أسبوع — أسفل الأضلاع</span>
+            <span><i style="background:#2a9d8f"></i>٢٠ أسبوع — عند السُّرّة</span>
+            <span><i style="background:#b8860b"></i>١٢ أسبوع — عند عظم العانة</span>
+          </div>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -349,6 +394,19 @@
           <tr><td>الثالثة</td><td>خروج المشيمة</td></tr>
           <tr><td>الرابعة</td><td>أول ساعتين — مراقبة النزف</td></tr>
         </table>
+        <figure class="fig">
+          <svg viewBox="0 0 600 150" role="img" aria-label="مراحل اتساع عنق الرحم من صفر إلى عشرة سنتيمترات">
+            <g>
+              <circle cx="550" cy="58" r="36" fill="#f6e8f1" stroke="#a44a86" stroke-width="3"/><circle cx="550" cy="58" r="3" fill="#fff" stroke="#c76aa8"/><text x="550" y="130" text-anchor="middle" font-size="14" fill="#3b2f34">٠ سم</text>
+              <circle cx="450" cy="58" r="36" fill="#f6e8f1" stroke="#a44a86" stroke-width="3"/><circle cx="450" cy="58" r="6" fill="#fff" stroke="#c76aa8"/><text x="450" y="130" text-anchor="middle" font-size="14" fill="#3b2f34">٢ سم</text>
+              <circle cx="350" cy="58" r="36" fill="#f6e8f1" stroke="#a44a86" stroke-width="3"/><circle cx="350" cy="58" r="12" fill="#fff" stroke="#c76aa8"/><text x="350" y="130" text-anchor="middle" font-size="14" fill="#3b2f34">٤ سم</text>
+              <circle cx="250" cy="58" r="36" fill="#f6e8f1" stroke="#a44a86" stroke-width="3"/><circle cx="250" cy="58" r="18" fill="#fff" stroke="#c76aa8"/><text x="250" y="130" text-anchor="middle" font-size="14" fill="#3b2f34">٦ سم</text>
+              <circle cx="150" cy="58" r="36" fill="#f6e8f1" stroke="#a44a86" stroke-width="3"/><circle cx="150" cy="58" r="24" fill="#fff" stroke="#c76aa8"/><text x="150" y="130" text-anchor="middle" font-size="14" fill="#3b2f34">٨ سم</text>
+              <circle cx="50" cy="58" r="36" fill="#f6e8f1" stroke="#a44a86" stroke-width="3"/><circle cx="50" cy="58" r="30" fill="#fff" stroke="#c76aa8"/><text x="50" y="130" text-anchor="middle" font-size="13" fill="#3b2f34">١٠ (مكتمل)</text>
+            </g>
+          </svg>
+          <figcaption>اتساع عنق الرحم أثناء المخاض — الاكتمال عند ١٠ سم.</figcaption>
+        </figure>
       </div>
       <div class="card" data-k="مراقبة نبض الجنين تخطيط ctg توقيت">
         <h3><span class="dot"></span>مراقبة أثناء المخاض</h3>
@@ -356,6 +414,57 @@
           <li>نبض الجنين: دوريًا حسب مرحلة المخاض والبروتوكول</li>
           <li>الانقباضات: التكرار والمدة والقوة</li>
           <li>علامات الأم الحيوية والسائل السلوي</li>
+        </ul>
+      </div>
+      <div class="card" data-k="مجيء الجنين وضعية رأسي مقعدي مستعرض presentation">
+        <h3><span class="dot"></span>مجيء الجنين (الوضعية)</h3>
+        <figure class="fig">
+          <svg viewBox="0 0 600 230" role="img" aria-label="وضعيات الجنين: رأسي ومقعدي ومستعرض">
+            <g>
+              <!-- رأسي -->
+              <ellipse cx="490" cy="100" rx="68" ry="90" fill="#e3f4f1" stroke="#2a9d8f" stroke-width="2.5"/>
+              <circle cx="490" cy="188" r="9" fill="#fff" stroke="#2a9d8f" stroke-width="2"/>
+              <path d="M490 150 C 468 120, 468 85, 490 60" fill="none" stroke="#a44a86" stroke-width="13" stroke-linecap="round"/>
+              <circle cx="490" cy="150" r="20" fill="#f6e8f1" stroke="#a44a86" stroke-width="2"/>
+              <text x="490" y="222" text-anchor="middle" font-size="14" fill="#3b2f34">رأسي (الأغلب)</text>
+              <!-- مقعدي -->
+              <ellipse cx="300" cy="100" rx="68" ry="90" fill="#e3f4f1" stroke="#2a9d8f" stroke-width="2.5"/>
+              <circle cx="300" cy="188" r="9" fill="#fff" stroke="#2a9d8f" stroke-width="2"/>
+              <path d="M300 60 C 322 92, 322 125, 300 155" fill="none" stroke="#a44a86" stroke-width="13" stroke-linecap="round"/>
+              <circle cx="300" cy="58" r="20" fill="#f6e8f1" stroke="#a44a86" stroke-width="2"/>
+              <text x="300" y="222" text-anchor="middle" font-size="14" fill="#3b2f34">مقعدي</text>
+              <!-- مستعرض -->
+              <ellipse cx="110" cy="100" rx="68" ry="90" fill="#e3f4f1" stroke="#2a9d8f" stroke-width="2.5"/>
+              <circle cx="110" cy="188" r="9" fill="#fff" stroke="#2a9d8f" stroke-width="2"/>
+              <path d="M78 100 C 100 78, 128 122, 150 100" fill="none" stroke="#a44a86" stroke-width="13" stroke-linecap="round"/>
+              <circle cx="66" cy="100" r="20" fill="#f6e8f1" stroke="#a44a86" stroke-width="2"/>
+              <text x="110" y="222" text-anchor="middle" font-size="14" fill="#3b2f34">مستعرض</text>
+            </g>
+          </svg>
+          <figcaption>الدائرة الوردية = رأس الجنين، والفتحة السفلية = عنق الرحم. الوضع الرأسي هو الطبيعي للولادة.</figcaption>
+        </figure>
+      </div>
+      <div class="card" data-k="نقاط بيشوب bishop تقييم عنق الرحم تحريض طلق اتساع انمحاء قوام">
+        <h3><span class="dot"></span>نقاط بيشوب (تهيّؤ عنق الرحم)</h3>
+        <p style="font-size:13px;color:var(--muted);margin-top:0">تقدير جاهزية عنق الرحم قبل التحريض (كل بند ٠–٢ أو ٣):</p>
+        <table>
+          <tr><th>البند</th><th>يزداد مع</th></tr>
+          <tr><td>الاتساع (سم)</td><td>كلما زاد</td></tr>
+          <tr><td>الانمحاء (%)</td><td>كلما زاد</td></tr>
+          <tr><td>القوام</td><td>ليّن أفضل</td></tr>
+          <tr><td>الوضع</td><td>أمامي أفضل</td></tr>
+          <tr><td>محطة الرأس</td><td>أنزل أفضل</td></tr>
+        </table>
+        <p style="font-size:13px"><b class="good">≥ ٨</b> عنق مهيّأ (تحريض ناجح غالبًا) · <b class="bad">≤ ٦</b> غير مهيّأ.</p>
+      </div>
+      <div class="card" data-k="حقيبة الولادة تجهيزات شنطة مستشفى ملابس اوراق">
+        <h3><span class="dot"></span>حقيبة الولادة — تذكير</h3>
+        <ul>
+          <li>الأوراق الثبوتية وملف المتابعة</li>
+          <li>ملابس للأم (فضفاضة + حمّالة رضاعة) وفوط نفاس</li>
+          <li>مستلزمات الاستحمام والعناية</li>
+          <li>ملابس المولود + حفاضات + بطانية</li>
+          <li>شاحن، ماء، وجبات خفيفة</li>
         </ul>
       </div>
     </div>
@@ -385,6 +494,29 @@
           <tr><td>مصلية</td><td>وردي/بنّي</td><td>حتى ١٠ أيام</td></tr>
           <tr><td>بيضاء</td><td>مصفر/أبيض</td><td>حتى ٦ أسابيع</td></tr>
         </table>
+        <figure class="fig">
+          <svg viewBox="0 0 600 90" role="img" aria-label="تدرّج لون الهلابة مع مرور الوقت">
+            <defs><linearGradient id="loch" x1="1" y1="0" x2="0" y2="0">
+              <stop offset="0" stop-color="#c0392b"/><stop offset="0.5" stop-color="#e59bb0"/><stop offset="1" stop-color="#f3ead0"/>
+            </linearGradient></defs>
+            <rect x="20" y="18" width="560" height="26" rx="13" fill="url(#loch)" stroke="#efe3dd"/>
+            <text x="490" y="70" text-anchor="middle" font-size="13" fill="#3b2f34">حمراء · ٣-٤ أيام</text>
+            <text x="300" y="70" text-anchor="middle" font-size="13" fill="#3b2f34">مصلية · ١٠ أيام</text>
+            <text x="110" y="70" text-anchor="middle" font-size="13" fill="#3b2f34">بيضاء · ٦ أسابيع</text>
+          </svg>
+          <figcaption>تتدرّج الهلابة من الأحمر إلى الأبيض. عودتها للأحمر الغزير أو رائحة كريهة = تحذير.</figcaption>
+        </figure>
+      </div>
+      <div class="card" data-k="تمزق العجان درجات جرح خياطة غرز اول ثاني ثالث رابع">
+        <h3><span class="dot"></span>درجات تمزّق العجان</h3>
+        <table>
+          <tr><th>الدرجة</th><th>المدى</th></tr>
+          <tr><td>الأولى</td><td>الجلد/الغشاء فقط</td></tr>
+          <tr><td>الثانية</td><td>حتى عضلات العجان</td></tr>
+          <tr><td class="bad">الثالثة</td><td>تمتد للعضلة الشرجية</td></tr>
+          <tr><td class="bad">الرابعة</td><td>حتى بطانة المستقيم</td></tr>
+        </table>
+        <p style="font-size:13px;color:var(--muted)">الثالثة والرابعة تحتاج إصلاحًا تخصّصيًا ومتابعة.</p>
       </div>
       <div class="card" data-k="دعم نفسي اكتئاب ما بعد الولادة مزاج">
         <h3><span class="dot"></span>الصحة النفسية</h3>
@@ -417,6 +549,26 @@
           <li class="good">شفة سفلية مقلوبة للخارج</li>
           <li class="good">رشفات عميقة وبلع مسموع بلا ألم</li>
         </ul>
+        <figure class="fig">
+          <svg viewBox="0 0 600 235" role="img" aria-label="مقارنة بين الالتصاق الصحيح والخاطئ">
+            <line x1="300" y1="18" x2="300" y2="212" stroke="#efe3dd" stroke-width="1.5"/>
+            <!-- صحيح (يمين) -->
+            <text x="445" y="28" text-anchor="middle" font-size="14" fill="#2a9d8f">✓ التصاق صحيح</text>
+            <path d="M398 130 L492 130 L445 200 Z" fill="#e3f4f1" stroke="#2a9d8f" stroke-width="2"/>
+            <circle cx="445" cy="80" r="44" fill="#f6e8f1" stroke="#a44a86" stroke-width="2"/>
+            <ellipse cx="445" cy="120" rx="19" ry="12" fill="#e3a7c4"/>
+            <path d="M435 116 Q445 180 455 116 Z" fill="#a44a86"/>
+            <text x="445" y="226" text-anchor="middle" font-size="12.5" fill="#3b2f34">فم واسع يضمّ الهالة · الذقن ملاصقة</text>
+            <!-- خاطئ (يسار) -->
+            <text x="155" y="28" text-anchor="middle" font-size="14" fill="#c0392b">✗ التصاق خاطئ</text>
+            <path d="M122 150 L188 150 L155 196 Z" fill="#e3f4f1" stroke="#2a9d8f" stroke-width="2"/>
+            <circle cx="155" cy="80" r="44" fill="#f6e8f1" stroke="#a44a86" stroke-width="2"/>
+            <ellipse cx="155" cy="120" rx="19" ry="12" fill="#e3a7c4"/>
+            <path d="M149 123 Q155 152 161 123 Z" fill="#a44a86"/>
+            <text x="155" y="226" text-anchor="middle" font-size="12.5" fill="#3b2f34">فم ضيّق على طرف الحلمة فقط</text>
+          </svg>
+          <figcaption>الالتصاق الصحيح يضمّ الحلمة والهالة عميقًا في الفم، فيمنع التشقّق والألم.</figcaption>
+        </figure>
       </div>
       <div class="card" data-k="كفاية رضاعة حفاضات وزن علامات شبع">
         <h3><span class="dot"></span>علامات كفاية الحليب</h3>
@@ -557,6 +709,39 @@
           <li>الكزاز (Td/Tdap) حسب البروتوكول</li>
           <li>الإنفلونزا الموسمية (آمنة بالحمل)</li>
         </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ موانع الحمل ============ -->
+  <section id="contra">
+    <div class="sec-head">
+      <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="9" width="18" height="6" rx="3"/><path d="M12 9v6"/></svg></div>
+      <h2>موانع الحمل</h2>
+    </div>
+    <div class="grid">
+      <div class="card" data-k="موانع حمل هرمونية حبوب حقن لولب لصقة">
+        <h3><span class="dot"></span>الأنواع الشائعة</h3>
+        <table>
+          <tr><th>الوسيلة</th><th>ملاحظة</th></tr>
+          <tr><td>حبوب مركّبة</td><td>يومية بانتظام</td></tr>
+          <tr><td>حبوب البروجستين</td><td>مناسبة للمرضع</td></tr>
+          <tr><td>الحقن</td><td>كل ٣ أشهر</td></tr>
+          <tr><td>اللولب (IUD)</td><td>طويل الأمد</td></tr>
+          <tr><td>الواقي</td><td>يقي من العدوى أيضًا</td></tr>
+        </table>
+      </div>
+      <div class="card" data-k="موانع حمل رضاعة بعد الولادة مناسب امان">
+        <h3><span class="dot"></span>بعد الولادة والرضاعة</h3>
+        <ul>
+          <li>الوسائل الخالية من الإستروجين (بروجستين/لولب) مفضّلة للمرضع</li>
+          <li>الرضاعة وحدها ليست وسيلة موثوقة بالكامل</li>
+          <li>اختيار الوسيلة يكون باستشارة الطبيبة حسب الحالة</li>
+        </ul>
+      </div>
+      <div class="card" data-k="موانع حمل تذكير مهم استشارة">
+        <h3><span class="dot" style="background:var(--warn)"></span>تذكير</h3>
+        <p>اختيار المانع يعتمد على العمر والأمراض المزمنة والرضاعة والتدخين. التثقيف والمتابعة من مهام الفريق، أمّا الوصف فيكون من الطبيبة.</p>
       </div>
     </div>
   </section>
