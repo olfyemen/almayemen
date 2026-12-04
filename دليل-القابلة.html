@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>دليل القابلة ومساعِدة طبيبة النساء</title>
+<meta name="description" content="دليل مرجعي سريع ومنظّم للقابلة ومساعِدة طبيبة النساء: متابعة الحمل، الولادة، النفاس، الرضاعة، المولود، القيم المرجعية، وأدوات حاسبة مفيدة." />
+<style>
+  :root{
+    --bg:#fdf7f4; --card:#ffffff; --ink:#3b2f34; --muted:#8a7a80;
+    --primary:#a44a86; --primary-soft:#f6e8f1; --accent:#2a9d8f; --accent-soft:#e3f4f1;
+    --warn:#c0392b; --warn-soft:#fdecea; --line:#efe3dd; --shadow:0 6px 20px rgba(120,70,100,.08);
+    --radius:16px;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --bg:#211a1e; --card:#2c2429; --ink:#f0e7ea; --muted:#b39aa4;
+      --primary:#e59ccb; --primary-soft:#3a2b36; --accent:#5fd0c2; --accent-soft:#213531;
+      --warn:#ff8a7a; --warn-soft:#3a2420; --line:#3a2f35; --shadow:0 6px 20px rgba(0,0,0,.3); }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Tahoma,"Noto Sans Arabic","Dubai",system-ui,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.7;font-size:16px}
+  a{color:var(--primary);text-decoration:none}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+
+  /* Header */
+  header.top{background:linear-gradient(135deg,var(--primary),#c76aa8);color:#fff;
+    padding:26px 0 20px;box-shadow:var(--shadow)}
+  header.top .wrap{display:flex;flex-direction:column;gap:12px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand .logo{width:46px;height:46px;background:rgba(255,255,255,.2);border-radius:14px;
+    display:grid;place-items:center;flex:none}
+  .brand h1{margin:0;font-size:22px;font-weight:700}
+  .brand p{margin:2px 0 0;font-size:13px;opacity:.9}
+  .search{position:relative}
+  .search input{width:100%;padding:12px 44px 12px 14px;border:none;border-radius:12px;
+    font-size:15px;font-family:inherit;color:var(--ink);background:#fff}
+  .search svg{position:absolute;top:50%;right:14px;transform:translateY(-50%);opacity:.5}
+
+  /* Nav */
+  nav.pills{position:sticky;top:0;z-index:20;background:var(--bg);
+    border-bottom:1px solid var(--line);padding:10px 0}
+  nav.pills .row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+  nav.pills a{flex:none;padding:7px 14px;border-radius:999px;background:var(--card);
+    border:1px solid var(--line);font-size:13.5px;color:var(--ink);white-space:nowrap;
+    display:flex;align-items:center;gap:6px;transition:.15s}
+  nav.pills a:hover{border-color:var(--primary);color:var(--primary)}
+
+  .note{background:var(--warn-soft);color:var(--warn);border:1px solid #f3cfc9;
+    border-radius:12px;padding:10px 14px;margin:16px 0;font-size:13.5px;display:flex;gap:8px}
+  .note svg{flex:none;margin-top:2px}
+
+  section{margin:26px 0}
+  .sec-head{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+  .sec-head .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;
+    background:var(--primary-soft);color:var(--primary)}
+  .sec-head h2{margin:0;font-size:19px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;box-shadow:var(--shadow)}
+  .card h3{margin:0 0 8px;font-size:16px;display:flex;align-items:center;gap:8px}
+  .card h3 .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+  .card ul{margin:6px 0;padding-inline-start:20px}
+  .card li{margin:3px 0}
+  .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);
+    border-radius:8px;padding:1px 8px;font-size:12px;margin:2px 2px 0 0}
+  .good{color:var(--accent)} .bad{color:var(--warn)}
+
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600}
+
+  /* Tools */
+  .tool label{display:block;font-size:13px;color:var(--muted);margin:8px 0 3px}
+  .tool input,.tool select{width:100%;padding:10px;border:1px solid var(--line);
+    border-radius:10px;font-family:inherit;font-size:15px;background:var(--bg);color:var(--ink)}
+  .tool .btn{margin-top:12px;width:100%;padding:11px;border:none;border-radius:10px;
+    background:var(--primary);color:#fff;font-size:15px;font-family:inherit;cursor:pointer;font-weight:600}
+  .tool .btn.alt{background:var(--accent)}
+  .tool .btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+  .result{margin-top:12px;background:var(--primary-soft);border-radius:12px;padding:12px;
+    font-size:14.5px;display:none}
+  .result.show{display:block}
+  .result b{color:var(--primary)}
+  .big{font-size:30px;font-weight:700;color:var(--primary);line-height:1.2}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .log{margin-top:10px;font-size:13px;max-height:150px;overflow:auto}
+  .log div{padding:4px 0;border-bottom:1px dashed var(--line)}
+  .hidden{display:none!important}
+
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:30px 16px 40px}
+  mark{background:#ffe9a8;color:inherit;border-radius:3px;padding:0 2px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.3-7-9.5A4.5 4.5 0 0 1 12 8a4.5 4.5 0 0 1 7 3.5C19 16.7 12 21 12 21z"/><circle cx="12" cy="11" r="1.6"/></svg>
+      </div>
+      <div>
+        <h1>دليل القابلة ومساعِدة طبيبة النساء</h1>
+        <p>مرجع سريع ومنظّم • حمل • ولادة • نفاس • مولود • أدوات حاسبة</p>
+      </div>
+    </div>
+    <div class="search">
+      <input id="q" type="search" placeholder="ابحثي في الدليل… (مثال: نزيف، أبغار، رضاعة، ضغط)" autocomplete="off" />
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+    </div>
+  </div>
+</header>
+
+<nav class="pills">
+  <div class="wrap">
+    <div class="row" id="navrow">
+      <a href="#tools">🧮 أدوات</a>
+      <a href="#danger">⚠️ علامات الخطر</a>
+      <a href="#pregnancy">🤰 متابعة الحمل</a>
+      <a href="#labor">👶 الولادة</a>
+      <a href="#postpartum">🌸 النفاس</a>
+      <a href="#breast">🍼 الرضاعة</a>
+      <a href="#newborn">🧸 المولود</a>
+      <a href="#values">📊 قيم مرجعية</a>
+      <a href="#vaccines">💉 التطعيمات</a>
+      <a href="#glossary">📖 مصطلحات</a>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <div class="note">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+    <span>هذا الدليل <b>أداة مرجعية سريعة للتذكير والمساعدة</b> فقط، ولا يغني عن البروتوكولات المعتمدة في منشأتك، عن تقدير الطبيبة المشرفة، ولا عن تقييم الحالة فرديًا. عند أي شك أو علامة خطر: حوّلي الحالة فورًا.</span>
+  </div>
+
+  <!-- ============ أدوات ============ -->
+  <section id="tools">
+    <div class="sec-head">
+      <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h8M8 14h3M8 18h3M15 14h1v4h-1z"/></svg></div>
+      <h2>أدوات حاسبة</h2>
+    </div>
+    <div class="grid">
+
+      <div class="card tool" data-k="موعد الولادة عمر الحمل اسابيع ثلث نيجل تاريخ آخر دورة EDD">
+        <h3><span class="dot"></span>موعد الولادة وعمر الحمل</h3>
+        <label>تاريخ أول يوم من آخر دورة</label>
+        <input type="date" id="lmp" />
+        <button class="btn" onclick="calcEDD()">احسبي</button>
+        <div class="result" id="eddRes"></div>
+      </div>
+
+      <div class="card tool" data-k="تبويض خصوبة ايام نافذة حمل دورة">
+        <h3><span class="dot"></span>أيام التبويض والخصوبة</h3>
+        <label>أول يوم من آخر دورة</label>
+        <input type="date" id="ovLmp" />
+        <label>طول الدورة (يوم)</label>
+        <input type="number" id="ovCycle" value="28" min="20" max="40" />
+        <button class="btn alt" onclick="calcOv()">احسبي</button>
+        <div class="result" id="ovRes"></div>
+      </div>
+
+      <div class="card tool" data-k="مؤشر كتلة الجسم وزن طول سمنة نحافة BMI">
+        <h3><span class="dot"></span>مؤشر كتلة الجسم (BMI)</h3>
+        <div class="row2">
+          <div><label>الوزن (كجم)</label><input type="number" id="bw" placeholder="65" /></div>
+          <div><label>الطول (سم)</label><input type="number" id="bh" placeholder="165" /></div>
+        </div>
+        <button class="btn alt" onclick="calcBMI()">احسبي</button>
+        <div class="result" id="bmiRes"></div>
+      </div>
+
+      <div class="card tool" data-k="انقباضات طلق مخاض عداد توقيت مدة تكرار">
+        <h3><span class="dot"></span>عدّاد الانقباضات</h3>
+        <p style="font-size:13px;color:var(--muted);margin:2px 0 8px">اضغطي «بدء» مع بداية الانقباضة و«انتهاء» عند زوالها.</p>
+        <div class="row2">
+          <button class="btn" id="ctBtn" onclick="ctToggle()">بدء انقباضة</button>
+          <button class="btn ghost" onclick="ctReset()">تصفير</button>
+        </div>
+        <div class="result" id="ctRes"></div>
+        <div class="log" id="ctLog"></div>
+      </div>
+
+      <div class="card tool" data-k="ركلات حركة الجنين عداد ساعة عشر">
+        <h3><span class="dot"></span>عدّاد ركلات الجنين</h3>
+        <p style="font-size:13px;color:var(--muted);margin:2px 0 8px">سجّلي ١٠ حركات. المعتاد خلال ساعتين أو أقل.</p>
+        <div class="big" id="kickN">0</div>
+        <div class="row2">
+          <button class="btn alt" onclick="kick()">+ حركة</button>
+          <button class="btn ghost" onclick="kickReset()">تصفير</button>
+        </div>
+        <div class="result" id="kickRes"></div>
+      </div>
+
+      <div class="card tool" data-k="أبغار المولود تقييم دقيقة نبض تنفس لون منعكس">
+        <h3><span class="dot"></span>حاسبة أبغار (Apgar)</h3>
+        <label>معدل القلب</label>
+        <select class="ap"><option value="0">غائب (٠)</option><option value="1">أقل من ١٠٠ (١)</option><option value="2">١٠٠ فأكثر (٢)</option></select>
+        <label>التنفّس</label>
+        <select class="ap"><option value="0">غائب (٠)</option><option value="1">بطيء/غير منتظم (١)</option><option value="2">بكاء قوي (٢)</option></select>
+        <label>التوتر العضلي</label>
+        <select class="ap"><option value="0">مرتخٍ (٠)</option><option value="1">ثني أطراف بسيط (١)</option><option value="2">حركة نشطة (٢)</option></select>
+        <label>الاستجابة المنعكسة</label>
+        <select class="ap"><option value="0">لا استجابة (٠)</option><option value="1">تكشيرة (١)</option><option value="2">بكاء/سعال (٢)</option></select>
+        <label>اللون</label>
+        <select class="ap"><option value="0">أزرق/شاحب (٠)</option><option value="1">أطراف زرقاء (١)</option><option value="2">وردي كامل (٢)</option></select>
+        <button class="btn" onclick="calcApgar()">احسبي</button>
+        <div class="result" id="apRes"></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============ علامات الخطر ============ -->
+  <section id="danger">
+    <div class="sec-head">
+      <div class="ic" style="background:var(--warn-soft);color:var(--warn)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></div>
+      <h2>علامات الخطر — تحويل فوري</h2>
+    </div>
+    <div class="grid">
+      <div class="card" data-k="خطر حمل نزيف صداع زغللة تورم تشنج حركة سائل حمى">
+        <h3><span class="dot" style="background:var(--warn)"></span>أثناء الحمل</h3>
+        <ul>
+          <li class="bad">نزيف مهبلي</li>
+          <li class="bad">صداع شديد مستمر أو زغللة/تشوّش رؤية</li>
+          <li class="bad">تورّم مفاجئ بالوجه واليدين</li>
+          <li class="bad">ألم بطن شديد</li>
+          <li class="bad">نقص أو توقف حركة الجنين</li>
+          <li class="bad">تسرّب ماء من المهبل</li>
+          <li class="bad">حمّى، قيء شديد، أو تشنّجات</li>
+          <li class="bad">تقلّصات منتظمة قبل الأسبوع ٣٧</li>
+        </ul>
+      </div>
+      <div class="card" data-k="خطر ولادة مخاض ضيق تعثر نبض الجنين هبوط حبل">
+        <h3><span class="dot" style="background:var(--warn)"></span>أثناء المخاض</h3>
+        <ul>
+          <li class="bad">نزيف غزير</li>
+          <li class="bad">تغيّر نبض الجنين (أقل من ١١٠ أو أكثر من ١٦٠)</li>
+          <li class="bad">سائل سلوي أخضر داكن (عقي)</li>
+          <li class="bad">هبوط الحبل السرّي</li>
+          <li class="bad">تعثّر تقدّم المخاض</li>
+          <li class="bad">ارتفاع ضغط الأم أو تشنّج</li>
+        </ul>
+      </div>
+      <div class="card" data-k="خطر نفاس بعد الولادة نزيف حمى ثدي ساق اكتئاب">
+        <h3><span class="dot" style="background:var(--warn)"></span>بعد الولادة (النفاس)</h3>
+        <ul>
+          <li class="bad">نزيف غزير (تشبّع فوطة خلال ساعة)</li>
+          <li class="bad">حمّى أو إفرازات كريهة الرائحة</li>
+          <li class="bad">ألم/احمرار/تورّم في الثدي أو الساق</li>
+          <li class="bad">صداع شديد أو زغللة</li>
+          <li class="bad">علامات اكتئاب أو أفكار مؤذية</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ متابعة الحمل ============ -->
+  <section id="pregnancy">
+    <div class="sec-head">
+      <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3"/><path d="M12 11c-3 0-5 2-5 5v5M12 11c0 4 3 6 5 6"/></svg></div>
+      <h2>متابعة الحمل</h2>
+    </div>
+    <div class="grid">
+      <div class="card" data-k="ثلث حمل مراحل اسابيع">
+        <h3><span class="dot"></span>الثلثيات (Trimesters)</h3>
+        <table>
+          <tr><th>الثلث</th><th>الأسابيع</th></tr>
+          <tr><td>الأول</td><td>١ – ١٢</td></tr>
+          <tr><td>الثاني</td><td>١٣ – ٢٧</td></tr>
+          <tr><td>الثالث</td><td>٢٨ – ٤٠+</td></tr>
+        </table>
+        <p style="font-size:13px;color:var(--muted)">الحمل الكامل: ٣٧–٤٢ أسبوعًا. قبل ٣٧ = مبتسر.</p>
+      </div>
+      <div class="card" data-k="زيارات متابعة جدول مواعيد فحص روتيني">
+        <h3><span class="dot"></span>جدول الزيارات المعتاد</h3>
+        <ul>
+          <li>حتى ٢٨ أسبوع: كل ٤ أسابيع</li>
+          <li>٢٨–٣٦ أسبوع: كل أسبوعين</li>
+          <li>٣٦ فأكثر: كل أسبوع</li>
+        </ul>
+      </div>
+      <div class="card" data-k="فحص كل زيارة ضغط وزن بول سكر نبض الجنين ارتفاع الرحم">
+        <h3><span class="dot"></span>في كل زيارة</h3>
+        <ul>
+          <li>الوزن وضغط الدم</li>
+          <li>فحص البول (بروتين/سكر)</li>
+          <li>ارتفاع قاع الرحم (SFH)</li>
+          <li>نبض الجنين (بعد ١٢ أسبوعًا تقريبًا)</li>
+          <li>الوذمة (تورّم) والشكاوى</li>
+        </ul>
+      </div>
+      <div class="card" data-k="زيادة وزن الحمل كتلة">
+        <h3><span class="dot"></span>زيادة الوزن المناسبة</h3>
+        <table>
+          <tr><th>BMI قبل الحمل</th><th>الزيادة الكلية</th></tr>
+          <tr><td>نحافة (&lt;18.5)</td><td>١٢.٥–١٨ كجم</td></tr>
+          <tr><td>طبيعي (18.5–24.9)</td><td>١١.٥–١٦ كجم</td></tr>
+          <tr><td>زيادة (25–29.9)</td><td>٧–١١.٥ كجم</td></tr>
+          <tr><td>سمنة (≥30)</td><td>٥–٩ كجم</td></tr>
+        </table>
+      </div>
+      <div class="card" data-k="مكملات حديد فوليك اسيد كالسيوم تغذية">
+        <h3><span class="dot"></span>مكمّلات وتغذية</h3>
+        <ul>
+          <li>حمض الفوليك ٤٠٠ ميكروغرام يوميًا (ويفضّل قبل الحمل)</li>
+          <li>الحديد عند الحاجة / الأنيميا</li>
+          <li>ترطيب جيد وتغذية متوازنة</li>
+          <li>تجنّب التدخين والكحول والأدوية دون وصف</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ الولادة ============ -->
+  <section id="labor">
+    <div class="sec-head">
+      <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="7" r="4"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7"/></svg></div>
+      <h2>الولادة والمخاض</h2>
+    </div>
+    <div class="grid">
+      <div class="card" data-k="علامات بداية مخاض طلق سدادة مخاطية نزول ماء">
+        <h3><span class="dot"></span>علامات بداية المخاض</h3>
+        <ul>
+          <li>انقباضات منتظمة تزداد قوة وتقاربًا</li>
+          <li>نزول السدادة المخاطية (قد تكون مدمّاة)</li>
+          <li>نزول ماء (تمزّق الأغشية)</li>
+          <li>ألم أسفل الظهر وضغط بالحوض</li>
+        </ul>
+      </div>
+      <div class="card" data-k="متى مستشفى 5-1-1 قاعدة تحويل">
+        <h3><span class="dot"></span>متى تذهب للمستشفى؟</h3>
+        <p>قاعدة <mark>٥-١-١</mark>: انقباضات كل <b>٥ دقائق</b>، كل واحدة <b>دقيقة</b>، مستمرة <b>ساعة</b>.</p>
+        <ul>
+          <li>نزول ماء — أو نزيف</li>
+          <li>نقص حركة الجنين</li>
+        </ul>
+      </div>
+      <div class="card" data-k="مراحل المخاض اتساع عنق الرحم كامنة نشطة مشيمة">
+        <h3><span class="dot"></span>مراحل المخاض</h3>
+        <table>
+          <tr><th>المرحلة</th><th>الوصف</th></tr>
+          <tr><td>الأولى — كامنة</td><td>اتساع ٠–٦ سم</td></tr>
+          <tr><td>الأولى — نشطة</td><td>اتساع ٦–١٠ سم</td></tr>
+          <tr><td>الثانية</td><td>اكتمال الاتساع حتى الولادة (الدفع)</td></tr>
+          <tr><td>الثالثة</td><td>خروج المشيمة</td></tr>
+          <tr><td>الرابعة</td><td>أول ساعتين — مراقبة النزف</td></tr>
+        </table>
+      </div>
+      <div class="card" data-k="مراقبة نبض الجنين تخطيط ctg توقيت">
+        <h3><span class="dot"></span>مراقبة أثناء المخاض</h3>
+        <ul>
+          <li>نبض الجنين: دوريًا حسب مرحلة المخاض والبروتوكول</li>
+          <li>الانقباضات: التكرار والمدة والقوة</li>
+          <li>علامات الأم الحيوية والسائل السلوي</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ النفاس ============ -->
+  <section id="postpartum">
+    <div class="sec-head">
+      <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-4.3-7-9.5A4.5 4.5 0 0 1 12 8a4.5 4.5 0 0 1 7 3.5C19 16.7 12 21 12 21z"/></svg></div>
+      <h2>ما بعد الولادة (النفاس)</h2>
+    </div>
+    <div class="grid">
+      <div class="card" data-k="نفاس عناية رحم تقلص هلابة نزف مراقبة">
+        <h3><span class="dot"></span>المراقبة والعناية</h3>
+        <ul>
+          <li>تقلّص الرحم وثباته (منع النزف)</li>
+          <li>كمية الهلابة (النزف) ولونها ورائحتها</li>
+          <li>العلامات الحيوية والألم</li>
+          <li>التبوّل والعناية بالجرح/الغرز</li>
+        </ul>
+      </div>
+      <div class="card" data-k="هلابة لون نفاس مراحل حمراء صفراء بيضاء">
+        <h3><span class="dot"></span>مراحل الهلابة</h3>
+        <table>
+          <tr><th>النوع</th><th>اللون</th><th>التوقيت</th></tr>
+          <tr><td>حمراء</td><td>أحمر</td><td>٣–٤ أيام</td></tr>
+          <tr><td>مصلية</td><td>وردي/بنّي</td><td>حتى ١٠ أيام</td></tr>
+          <tr><td>بيضاء</td><td>مصفر/أبيض</td><td>حتى ٦ أسابيع</td></tr>
+        </table>
+      </div>
+      <div class="card" data-k="دعم نفسي اكتئاب ما بعد الولادة مزاج">
+        <h3><span class="dot"></span>الصحة النفسية</h3>
+        <p>«كآبة النفاس» شائعة ومؤقتة. إذا استمرت الأعراض أكثر من أسبوعين أو ظهرت أفكار مؤذية → تحويل للدعم المختص.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ الرضاعة ============ -->
+  <section id="breast">
+    <div class="sec-head">
+      <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 2h5l-1 4M9 6h4"/><path d="M7 10c0-2 2-4 5-4s5 2 5 4c0 3-2 4-2 7a3 3 0 0 1-6 0c0-3-2-4-2-7z"/></svg></div>
+      <h2>الرضاعة الطبيعية</h2>
+    </div>
+    <div class="grid">
+      <div class="card" data-k="رضاعة بدء ساعة اولى لبأ طلب تكرار">
+        <h3><span class="dot"></span>الأساسيات</h3>
+        <ul>
+          <li>البدء خلال <b>الساعة الأولى</b> بعد الولادة</li>
+          <li>اللبأ (السرسوب) غذاء ومناعة ثمينة</li>
+          <li>الرضاعة حسب الطلب: ٨–١٢ مرة/٢٤ ساعة</li>
+          <li>رضاعة حصرية حتى ٦ أشهر (موصى بها)</li>
+        </ul>
+      </div>
+      <div class="card" data-k="التصاق صحيح وضعية الرضيع فم حلمة">
+        <h3><span class="dot"></span>علامات الالتصاق الصحيح</h3>
+        <ul>
+          <li class="good">فم مفتوح واسع يضمّ الهالة لا الحلمة فقط</li>
+          <li class="good">ذقن ملامس للثدي والأنف حر</li>
+          <li class="good">شفة سفلية مقلوبة للخارج</li>
+          <li class="good">رشفات عميقة وبلع مسموع بلا ألم</li>
+        </ul>
+      </div>
+      <div class="card" data-k="كفاية رضاعة حفاضات وزن علامات شبع">
+        <h3><span class="dot"></span>علامات كفاية الحليب</h3>
+        <ul>
+          <li>٦ حفاضات مبلّلة فأكثر يوميًا</li>
+          <li>زيادة وزن مطّردة</li>
+          <li>طفل هادئ ومكتفٍ بعد الرضعة</li>
+        </ul>
+      </div>
+      <div class="card" data-k="مشاكل الرضاعة احتقان تشقق حلمة التهاب ثدي">
+        <h3><span class="dot"></span>مشاكل شائعة</h3>
+        <ul>
+          <li>احتقان/تشقّق الحلمة → تصحيح الالتصاق</li>
+          <li>التهاب الثدي (حمّى+احمرار مؤلم) → تقييم طبي</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ المولود ============ -->
+  <section id="newborn">
+    <div class="sec-head">
+      <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="10" r="6"/><path d="M9 9h.01M15 9h.01M9.5 13c1.5 1 3.5 1 5 0"/></svg></div>
+      <h2>العناية بالمولود</h2>
+    </div>
+    <div class="grid">
+      <div class="card" data-k="مولود رعاية فورية تدفئة تجفيف تنفس حبل سري">
+        <h3><span class="dot"></span>الرعاية الفورية</h3>
+        <ul>
+          <li>التجفيف والتدفئة فورًا (منع فقد الحرارة)</li>
+          <li>تأمين مجرى التنفّس والبدء بالتنفّس/البكاء</li>
+          <li>التلامس جلد-لجلد والرضاعة المبكرة</li>
+          <li>العناية بالحبل السرّي (نظيف وجاف)</li>
+        </ul>
+      </div>
+      <div class="card" data-k="أبغار تقييم دقيقة خمسة بنود درجات">
+        <h3><span class="dot"></span>تقييم أبغار</h3>
+        <p>يُقيَّم في <b>الدقيقة ١ والدقيقة ٥</b> (٥ بنود، كل بند ٠–٢):</p>
+        <table>
+          <tr><th>الدرجة</th><th>التفسير</th></tr>
+          <tr><td>٧–١٠</td><td class="good">طبيعي</td></tr>
+          <tr><td>٤–٦</td><td>متوسط — يحتاج دعمًا</td></tr>
+          <tr><td>٠–٣</td><td class="bad">منخفض — إنعاش عاجل</td></tr>
+        </table>
+        <p style="font-size:13px"><a href="#tools">↑ استخدمي حاسبة أبغار</a></p>
+      </div>
+      <div class="card" data-k="علامات حيوية المولود نبض تنفس حرارة وزن">
+        <h3><span class="dot"></span>القيم الطبيعية للمولود</h3>
+        <table>
+          <tr><th>المؤشر</th><th>الطبيعي</th></tr>
+          <tr><td>النبض</td><td>١٢٠–١٦٠/دقيقة</td></tr>
+          <tr><td>التنفّس</td><td>٤٠–٦٠/دقيقة</td></tr>
+          <tr><td>الحرارة</td><td>٣٦.٥–٣٧.٥°م</td></tr>
+          <tr><td>وزن الميلاد</td><td>٢.٥–٤ كجم</td></tr>
+        </table>
+      </div>
+      <div class="card" data-k="مولود علامات خطر ابكاء رضاعة صفار حرارة">
+        <h3><span class="dot" style="background:var(--warn)"></span>علامات خطر بالمولود</h3>
+        <ul>
+          <li class="bad">صعوبة تنفّس أو ازرقاق</li>
+          <li class="bad">رفض الرضاعة أو خمول شديد</li>
+          <li class="bad">حرارة مرتفعة/منخفضة</li>
+          <li class="bad">صفار مبكر (أول ٢٤ ساعة) أو شديد</li>
+          <li class="bad">تشنّجات</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ قيم مرجعية ============ -->
+  <section id="values">
+    <div class="sec-head">
+      <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="M7 14l3-3 3 3 4-5"/></svg></div>
+      <h2>القيم المرجعية</h2>
+    </div>
+    <div class="grid">
+      <div class="card" data-k="علامات حيوية الأم ضغط نبض حرارة تنفس طبيعي">
+        <h3><span class="dot"></span>العلامات الحيوية للأم</h3>
+        <table>
+          <tr><th>المؤشر</th><th>الطبيعي</th></tr>
+          <tr><td>ضغط الدم</td><td>&lt; ١٢٠/٨٠</td></tr>
+          <tr><td>النبض</td><td>٦٠–١٠٠/دقيقة</td></tr>
+          <tr><td>الحرارة</td><td>٣٦.٥–٣٧.٥°م</td></tr>
+          <tr><td>التنفّس</td><td>١٢–٢٠/دقيقة</td></tr>
+        </table>
+      </div>
+      <div class="card" data-k="ضغط مرتفع حمل تسمم preeclampsia بروتين بول">
+        <h3><span class="dot" style="background:var(--warn)"></span>ارتفاع ضغط الحمل</h3>
+        <ul>
+          <li>ضغط <b>≥ ١٤٠/٩٠</b> بعد ٢٠ أسبوعًا = تحذير</li>
+          <li>مع بروتين بالبول/صداع/زغللة → اشتباه تسمّم حمل</li>
+          <li class="bad">تحويل عاجل</li>
+        </ul>
+      </div>
+      <div class="card" data-k="نبض الجنين طبيعي بطء تسرع FHR">
+        <h3><span class="dot"></span>نبض الجنين</h3>
+        <table>
+          <tr><th>الحالة</th><th>القيمة</th></tr>
+          <tr><td class="good">طبيعي</td><td>١١٠–١٦٠/دقيقة</td></tr>
+          <tr><td class="bad">بطء</td><td>&lt; ١١٠</td></tr>
+          <tr><td class="bad">تسرّع</td><td>&gt; ١٦٠</td></tr>
+        </table>
+      </div>
+      <div class="card" data-k="هيموغلوبين دم انيميا حمل سكر صائم">
+        <h3><span class="dot"></span>تحاليل شائعة بالحمل</h3>
+        <table>
+          <tr><th>التحليل</th><th>المرجع</th></tr>
+          <tr><td>الهيموغلوبين</td><td>≥ ١١ g/dL</td></tr>
+          <tr><td>سكر صائم</td><td>٧٠–٩٥ mg/dL</td></tr>
+        </table>
+        <p style="font-size:12px;color:var(--muted)">القيم إرشادية؛ اعتمدي مراجع مختبر منشأتك.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ التطعيمات ============ -->
+  <section id="vaccines">
+    <div class="sec-head">
+      <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 2l4 4M17 7 7 17l-4 1 1-4L14 4z"/><path d="M14 7l3 3"/></svg></div>
+      <h2>التطعيمات</h2>
+    </div>
+    <div class="grid">
+      <div class="card" data-k="تطعيم مولود ولادة bcg كبد وبائي ب">
+        <h3><span class="dot"></span>عند الميلاد</h3>
+        <ul>
+          <li>الدرن (BCG)</li>
+          <li>التهاب الكبد الوبائي «ب» — الجرعة الأولى</li>
+        </ul>
+      </div>
+      <div class="card" data-k="تطعيم جدول رضيع اشهر وزارة الصحة دفتر">
+        <h3><span class="dot"></span>بقية الجدول</h3>
+        <p>يُكمَل جدول الطفولة في زيارات ٢، ٤، ٦، ٩، ١٢، ١٨ شهرًا (خماسي/سداسي، مكورات رئوية، فيروس عجلي، MMR…).</p>
+        <p class="bad" style="font-size:13px">اعتمدي دائمًا <b>دفتر التطعيمات الرسمي</b> والجدول المعتمد في وزارة الصحة — فالمواعيد واللقاحات قد تُحدَّث.</p>
+      </div>
+      <div class="card" data-k="تطعيم الحامل كزاز انفلونزا">
+        <h3><span class="dot"></span>تطعيمات الحامل</h3>
+        <ul>
+          <li>الكزاز (Td/Tdap) حسب البروتوكول</li>
+          <li>الإنفلونزا الموسمية (آمنة بالحمل)</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ مصطلحات ============ -->
+  <section id="glossary">
+    <div class="sec-head">
+      <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h12a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2z"/><path d="M18 6h2v14H6"/></svg></div>
+      <h2>مصطلحات ومختصرات</h2>
+    </div>
+    <div class="grid">
+      <div class="card" data-k="مصطلحات مختصرات LMP EDD GA">
+        <h3><span class="dot"></span>تواريخ الحمل</h3>
+        <table>
+          <tr><td><b>LMP</b></td><td>أول يوم من آخر دورة</td></tr>
+          <tr><td><b>EDD</b></td><td>الموعد المتوقع للولادة</td></tr>
+          <tr><td><b>GA</b></td><td>عمر الحمل (أسابيع)</td></tr>
+          <tr><td><b>G/P</b></td><td>عدد مرات الحمل/الولادة</td></tr>
+        </table>
+      </div>
+      <div class="card" data-k="مصطلحات SROM ROM FHR SFH">
+        <h3><span class="dot"></span>المخاض</h3>
+        <table>
+          <tr><td><b>ROM</b></td><td>تمزّق الأغشية (نزول الماء)</td></tr>
+          <tr><td><b>FHR</b></td><td>نبض الجنين</td></tr>
+          <tr><td><b>SFH</b></td><td>ارتفاع قاع الرحم</td></tr>
+          <tr><td><b>PPH</b></td><td>نزف ما بعد الولادة</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <div id="noRes" class="card hidden" style="text-align:center;color:var(--muted)">لا توجد نتائج مطابقة. جرّبي كلمة أخرى.</div>
+
+</div>
+
+<footer>
+  صُنع كمرجع سريع للقابلات ومساعِدات أطباء النساء • يعمل دون إنترنت • احتفظي بنسخة على جوالك
+  <br>⚕️ للتذكير والمساعدة فقط — القرار السريري يبقى للطبيبة المشرفة والبروتوكول المعتمد.
+</footer>
+
+<script>
+  // ---------- بحث فوري ----------
+  const q = document.getElementById('q');
+  const cards = [...document.querySelectorAll('.card[data-k]')];
+  const sections = [...document.querySelectorAll('section')];
+  const noRes = document.getElementById('noRes');
+  q.addEventListener('input', () => {
+    const t = q.value.trim().toLowerCase();
+    let any = false;
+    cards.forEach(c => {
+      const hit = !t || (c.dataset.k + ' ' + c.textContent).toLowerCase().includes(t);
+      c.classList.toggle('hidden', !hit);
+      if (hit) any = true;
+    });
+    sections.forEach(s => {
+      const visible = s.querySelectorAll('.card:not(.hidden)').length;
+      s.classList.toggle('hidden', t && visible === 0);
+    });
+    noRes.classList.toggle('hidden', any);
+  });
+
+  // ---------- موعد الولادة وعمر الحمل ----------
+  function fmt(d){ return d.toLocaleDateString('ar-EG-u-nu-latn',{year:'numeric',month:'long',day:'numeric'}); }
+  function calcEDD(){
+    const v = document.getElementById('lmp').value;
+    const r = document.getElementById('eddRes');
+    if(!v){ r.className='result show'; r.innerHTML='أدخلي تاريخ آخر دورة.'; return; }
+    const lmp = new Date(v+'T00:00:00');
+    const edd = new Date(lmp.getTime() + 280*86400000);
+    const days = Math.floor((Date.now() - lmp.getTime())/86400000);
+    let ga = '';
+    if(days>=0 && days<=320){
+      const w = Math.floor(days/7), d = days%7;
+      const tri = w<13?'الأول':w<28?'الثاني':'الثالث';
+      ga = `<br>عمر الحمل اليوم: <b>${w} أسبوع و${d} يوم</b> (الثلث ${tri})`;
+    }
+    r.className='result show';
+    r.innerHTML = `الموعد المتوقع للولادة:<div class="big">${fmt(edd)}</div>${ga}`;
+  }
+
+  // ---------- التبويض ----------
+  function calcOv(){
+    const v=document.getElementById('ovLmp').value;
+    const cyc=parseInt(document.getElementById('ovCycle').value)||28;
+    const r=document.getElementById('ovRes');
+    if(!v){ r.className='result show'; r.innerHTML='أدخلي تاريخ آخر دورة.'; return; }
+    const lmp=new Date(v+'T00:00:00');
+    const ov=new Date(lmp.getTime()+(cyc-14)*86400000);
+    const f1=new Date(ov.getTime()-5*86400000), f2=new Date(ov.getTime()+1*86400000);
+    r.className='result show';
+    r.innerHTML=`يوم التبويض التقريبي: <b>${fmt(ov)}</b><br>نافذة الخصوبة: <b>${fmt(f1)}</b> إلى <b>${fmt(f2)}</b>`;
+  }
+
+  // ---------- BMI ----------
+  function calcBMI(){
+    const w=parseFloat(document.getElementById('bw').value);
+    const h=parseFloat(document.getElementById('bh').value)/100;
+    const r=document.getElementById('bmiRes');
+    if(!w||!h){ r.className='result show'; r.innerHTML='أدخلي الوزن والطول.'; return; }
+    const b=w/(h*h);
+    let cat,cls='';
+    if(b<18.5){cat='نحافة';}
+    else if(b<25){cat='طبيعي';cls='good';}
+    else if(b<30){cat='زيادة وزن';}
+    else {cat='سمنة';cls='bad';}
+    r.className='result show';
+    r.innerHTML=`<div class="big">${b.toFixed(1)}</div>التصنيف: <b class="${cls}">${cat}</b>`;
+  }
+
+  // ---------- عدّاد الانقباضات ----------
+  let ctStart=null, ctLast=null, ctList=[];
+  function ctToggle(){
+    const btn=document.getElementById('ctBtn');
+    if(!ctStart){ ctStart=Date.now(); btn.textContent='انتهاء الانقباضة'; btn.classList.add('alt'); }
+    else{
+      const dur=Math.round((Date.now()-ctStart)/1000);
+      let freq='';
+      if(ctLast){ const f=Math.round((ctStart-ctLast)/60000*10)/10; freq=` • كل ${f} د`; }
+      ctList.unshift({dur,freq,t:new Date().toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit'})});
+      ctLast=ctStart; ctStart=null;
+      btn.textContent='بدء انقباضة'; btn.classList.remove('alt');
+      renderCt();
+    }
+  }
+  function renderCt(){
+    const res=document.getElementById('ctRes'), log=document.getElementById('ctLog');
+    if(!ctList.length) return;
+    const l=ctList[0];
+    res.className='result show';
+    let msg=`آخر انقباضة: مدة <b>${l.dur} ثانية</b>${l.freq}`;
+    const fn=ctList[0].freq;
+    res.innerHTML=msg;
+    log.innerHTML=ctList.map(x=>`<div>⏱️ ${x.t} — ${x.dur}ث${x.freq}</div>`).join('');
+  }
+  function ctReset(){ ctStart=null;ctLast=null;ctList=[];
+    document.getElementById('ctRes').className='result';
+    document.getElementById('ctLog').innerHTML='';
+    const b=document.getElementById('ctBtn');b.textContent='بدء انقباضة';b.classList.remove('alt'); }
+
+  // ---------- عدّاد الركلات ----------
+  let kickN=0, kickStart=null;
+  function kick(){
+    if(!kickStart) kickStart=Date.now();
+    kickN++;
+    document.getElementById('kickN').textContent=kickN;
+    const r=document.getElementById('kickRes');
+    if(kickN>=10){
+      const mins=Math.round((Date.now()-kickStart)/60000);
+      r.className='result show';
+      r.innerHTML=`✅ اكتملت ١٠ حركات خلال <b>${mins} دقيقة</b>.`+
+        (mins>120?'<br><span class="bad">استغرقت أكثر من ساعتين — يُنصح بالتقييم.</span>':'');
+    }
+  }
+  function kickReset(){ kickN=0;kickStart=null;
+    document.getElementById('kickN').textContent='0';
+    document.getElementById('kickRes').className='result'; }
+
+  // ---------- أبغار ----------
+  function calcApgar(){
+    const vals=[...document.querySelectorAll('.ap')].map(s=>+s.value);
+    const sum=vals.reduce((a,b)=>a+b,0);
+    let msg,cls;
+    if(sum>=7){msg='طبيعي';cls='good';}
+    else if(sum>=4){msg='متوسط — يحتاج دعمًا ومراقبة';cls='';}
+    else{msg='منخفض — إنعاش عاجل';cls='bad';}
+    const r=document.getElementById('apRes');
+    r.className='result show';
+    r.innerHTML=`<div class="big">${sum} / 10</div><b class="${cls}">${msg}</b>`;
+  }
+</script>
+</body>
+</html>
